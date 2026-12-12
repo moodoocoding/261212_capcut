@@ -45,7 +45,7 @@ function Backup({project,help}:Pick<Props,'project'|'help'>) {
   }
   return <div className="vr-prompt">
     <strong>다른 기기에서도 편집하려면</strong>
-    <p>편집용 백업에는 원본과 녹음도 들어 있어요. 소중히 보관하고 다음 기기에서 ‘백업 불러오기’를 눌러요.</p>
+    <p>편집용 백업에는 원본과 녹음도 들어 있어요. 소중히 보관해요. 2판 백업은 최신 앱에서 ‘백업 불러오기’로 열어요.</p>
     {error && <p className="vr-error">{error}</p>}
     <div className="vr-actions">
       {url?<a className="vr-button primary" download={safeName(project.name)+'.vroom'} href={url}><Download size={19}/>백업 파일 받기</a>:

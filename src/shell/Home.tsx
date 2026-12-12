@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import {ArchiveRestore, BookOpen, CheckCircle2, ChevronRight, Clapperboard, History, Plus, Tablet, Trash2, Video} from 'lucide-react'
-import {deleteProject, listProjects, loadProject, lock, offlineReady, remainingSpace, restore} from '../store'
-import {newProject, type Notify, type Project} from '../types'
+import {deleteProject, listProjects, loadProject, lock, MissingMedia, offlineReady, readAsset, remainingSpace, restore} from '../store'
+import {newProject, type Asset, type Notify, type Project} from '../types'
 import type {Active} from '../App'
 import {clock, date, Dialog, message, type Help} from './common'
 import {availableName} from './session'
@@ -11,7 +11,7 @@ import {DeviceCheck} from './DeviceCheck'
 import './home.css'
 
 type Card = Awaited<ReturnType<typeof listProjects>>[number]
-type Mode = 'device'|'free'|'news'|'gallery'|'delete'|'restore'|'busy'|'error'
+type Mode = 'device'|'free'|'news'|'gallery'|'delete'|'restore'|'busy'|'error'|MissingMedia
 function Art({id}:{id:string}) {
   return <svg aria-hidden="true"><use href={'/art.svg#'+id}/></svg>
 }
@@ -28,6 +28,10 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
     setMode(undefined)
   }
   function fail(err:unknown) {
+    if (err instanceof MissingMedia) {
+      setMode(err)
+      return
+    }
     setError(message(err))
     setMode('error')
   }
@@ -143,6 +147,8 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
       {samples}
       <p className="vr-note">기기를 돌려주기 전에 백업을 확인하고 내 작품을 지워요. 다운로드한 파일은 따로 정리해요.</p>
     </Dialog>}
+    {mode instanceof MissingMedia && <Recover missing={mode} close={close} retry={()=>begin(mode.projectId)}
+      backup={()=>setMode('restore')} next={result=>result instanceof MissingMedia ? setMode(result) : begin(async()=>result)}/>}
     {mode==='restore' && <Dialog title="백업 불러오기" close={close} guide={()=>help('backup')}>
       <p>편집용 백업(.vroom)을 골라요. 원본 자료와 편집 내용을 새 작품으로 열어요. 기존 작품은 그대로 남아요.</p>
       <input ref={input} type="file" hidden accept=".vroom,application/octet-stream" onChange={e=>{const f=e.target.files?.[0]; if(f) backupFile(f)}}/>
@@ -156,4 +162,53 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
     {mode==='error' && <Dialog title="확인해 주세요" close={close}><p role="alert">{error}</p>
       <div className="vr-actions"><button className="primary" onClick={close}>처음 화면으로</button></div></Dialog>}
   </>
+}
+
+const fileKinds = {
+  image: ['사진','image/jpeg,image/png,image/webp'],
+  video: ['영상','video/*'],
+  audio: ['소리','audio/*,.wav,.mp3,.m4a,.ogg,.opus,.webm'],
+}
+function Recover({missing,close,retry,backup,next}:{
+  missing:MissingMedia; close:()=>void; retry:()=>void; backup:()=>void; next:(result:MissingMedia|Project)=>void
+}) {
+  const input=useRef<HTMLInputElement>(null)
+  const [kind,setKind]=useState<Asset['kind']>()
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const selected=missing.kinds.length===1 ? missing.kinds[0] : kind
+  async function choose(file:File) {
+    if (!selected) return
+    setBusy(true)
+    setError('')
+    try {
+      const asset=await readAsset(file)
+      if (asset.kind!==selected) throw Error('자료 종류를 확인하고 '+fileKinds[selected][0]+' 파일을 골라 주세요.')
+      const result=await missing.replace(asset)
+      setKind(undefined)
+      next(result)
+    } catch(err) {setError(message(err))}
+    finally {setBusy(false)}
+  }
+  return <Dialog title="빠진 자료가 있어요" close={busy?undefined:close}>
+    <p>찾지 못한 파일이 {missing.count}개 남았어요. 아래 위치에 함께 쓸 파일을 골라요.</p>
+    <p className="vr-prompt" role="status">{missing.locations.join(' / ')}</p>
+    {missing.kinds.length>1 && <label>예전 작품이에요. 원래 자료 종류를 골라요.
+      <select value={kind??''} onChange={e=>setKind(e.target.value as Asset['kind'])} disabled={busy}>
+        <option disabled value="">종류 선택</option>
+        {missing.kinds.map(k=><option key={k} value={k}>{fileKinds[k][0]}</option>)}
+      </select>
+    </label>}
+    {selected && <strong>{fileKinds[selected][0]}{selected!=='image' && ' · '+Math.ceil(missing.seconds*100)/100+'초 이상'}</strong>}
+    <p>모두 고르면 새 작품으로 열어요. 기존 작품은 그대로 남아요. 다시 시도하면 처음부터 골라요.</p>
+    <input ref={input} type="file" hidden accept={selected && fileKinds[selected][1]}
+      onChange={e=>{const file=e.target.files?.[0]; if(file) void choose(file); e.target.value=''}}/>
+    {error && <p className="vr-error" role="alert">{error}</p>}
+    <div className="vr-actions">
+      <button disabled={busy} onClick={close}>취소</button>
+      <button className="outline" disabled={busy} onClick={retry}>다시 시도</button>
+      <button className="outline" disabled={busy} onClick={backup}>백업 불러오기</button>
+      <button className="primary" disabled={busy||!selected} onClick={()=>input.current?.click()}>{busy?'확인 중…':'다른 파일 고르기'}</button>
+    </div>
+  </Dialog>
 }
