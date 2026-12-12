@@ -9,14 +9,23 @@ const lanes=[1,2] as const
 const laneOf=(l:Layer)=>l.lane??1
 const overlaps=(a:Layer,b:Layer)=>a.start<layerEnd(b)-1e-6 && b.start<layerEnd(a)-1e-6
 
+function available(layers:Layer[],layer:Layer,lane:1|2) {
+  const track=layers.filter(l=>isAudio(l)===isAudio(layer) && laneOf(l)===lane)
+  return track.length<limit && !track.some(l=>overlaps(l,layer))
+}
+
 type LayerOptions=Partial<Pick<Layer,'lane'|'follow'|'name'|'sticker'|'volume'|'credit'>>
 
 // Only the end of the project can shorten a new clip, never a neighbour.
 export function placeLayer(p:Project,media:Asset,start:number,options:LayerOptions={}):Layer {
   const layer=makeLayer({...p,layers:[]},media,start)
+  if (!isAudio(layer)) {
+    const corners:Layer['position'][]=options.name?['tl','tr','br','bl']:['tr','tl','br','bl']
+    const active=(p.layers??[]).filter(l=>!isAudio(l) && overlaps(l,layer))
+    layer.position=corners.find(c=>!active.some(l=>l.position===c))??corners[0]
+  }
   for (const lane of options.lane?[options.lane]:lanes) {
-    const track=(p.layers??[]).filter(l=>isAudio(l)===isAudio(layer) && laneOf(l)===lane)
-    if (track.length<limit && !track.some(l=>overlaps(l,layer))) return {...layer,...options,lane}
+    if (available(p.layers??[],layer,lane)) return {...layer,...options,lane}
   }
   throw Error('자료가 들어갈 자리가 없어요. 빨간 막대를 빈 곳으로 옮겨요.')
 }
@@ -51,7 +60,8 @@ export function makeLayer(p:Project,media:Asset,start:number):Layer {
 // a cut. Recompute this anchor from the old clock before changing the scenes.
 export function fitLayers(p:Project, scenes:Scene[]) {
   const next={...p,scenes}, end=duration(next)
-  return (p.layers??[]).flatMap(layer=>{
+  const moved=new Set<string>()
+  const fitted=(p.layers??[]).flatMap(layer=>{
     let {start,length,offset}=layer
     if (layer.follow) {
       const {index,time}=locate(p,start)
@@ -74,10 +84,20 @@ export function fitLayers(p:Project, scenes:Scene[]) {
         }
       }
       start=sceneStart(next,i)+local
+      if (Math.abs(start-layer.start)>1e-6) moved.add(layer.id)
     }
     length=Math.min(length,end-start)
     return length>1e-6 ? [{...layer,start,length,offset}] : []
   })
+  // Reserve stationary clips first. If both lanes are taken, validation will
+  // reject the edit without changing the original project or its undo history.
+  const placed=fitted.filter(l=>!moved.has(l.id))
+  for (const l of fitted.filter(l=>moved.has(l.id)).sort((a,b)=>a.start-b.start)) {
+    const other=laneOf(l)===1?2:1
+    if (!available(placed,l,laneOf(l)) && available(placed,l,other)) l.lane=other
+    placed.push(l)
+  }
+  return fitted
 }
 
 export function shorteningNotice(p:Project,change:number|Scene[]) {
@@ -87,8 +107,13 @@ export function shorteningNotice(p:Project,change:number|Scene[]) {
   for (const layer of p.layers??[]) {
     const next=fitted.find(l=>l.id===layer.id)
     const lost=layer.length-(next?.length??0)
-    if (lost<=1e-6) continue
     const name=isAudio(layer)?'소리':layer.media.kind==='image'?'겹친 사진':'겹친 영상'
+    if (next && laneOf(next)!==laneOf(layer) && typeof change!=='number') {
+      const index=locate({...p,scenes:change},next.start).index+1
+      const target=(isAudio(next)?'소리 ':'화면 ')+laneOf(next)
+      notices.push(index+'번 장면에서 ‘'+(layer.name||name)+'’이 다른 자료와 겹쳐요. '+ +next.start.toFixed(2)+'초에 빈 ‘'+target+'’ 줄로 옮겨요.')
+    }
+    if (lost<=1e-6) continue
     if (layer.follow || layer.name) {
       notices.push((locate(p,layer.start).index+1)+'번 장면 '+ +layer.start.toFixed(2)+'초의 ‘'+(layer.name||name)+'’을 확인해요.')
     }

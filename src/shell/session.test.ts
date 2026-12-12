@@ -124,3 +124,24 @@ test('나눈 지점에서 시작한 종은 뒤 조각에 남고, 앞부분을 �
   work.move(2,0)
   expect(work.project.layers![1]).toMatchObject({start:0,length:1,offset:.5})
 })
+
+test('장면을 옮겨 종과 고정 소리가 겹치면 빈 줄을 미리 안내하고 한 번에 되돌린다',()=>{
+  const p=race()
+  const [song,bell]=p.layers
+  const effect={...bell,id:'박수',name:'박수',follow:false,start:2}
+  const work=new Session({...p,layers:[effect,bell]})
+  const proposal=work.moved(1,0)
+  const notice=shorteningNotice(work.project,proposal.scenes)
+  expect(notice).toContain('소리 1')
+  expect(notice).toContain('시작 종')
+  expect(notice).toContain('2.5초')
+  expect(work.project.layers).toEqual([effect,bell])
+  work.edit(proposal)
+  expect(work.project.layers).toMatchObject([effect,{start:2.5,lane:1}])
+  work.undo()
+  expect(work.project.layers).toEqual([effect,bell])
+  const full=new Session({...p,layers:[effect,bell,song]})
+  expect(()=>full.move(1,0)).toThrow('빈')
+  expect(full.canUndo).toBe(false)
+  expect(full.project.layers).toEqual([effect,bell,song])
+})

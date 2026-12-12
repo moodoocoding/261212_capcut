@@ -68,3 +68,10 @@ it('장면 경계를 넘어간 두 화면과 두 소리를 저장하고, 줄 번
   expect(span.sounds).toEqual([p.layers[1],bell])
   expect(separate(work.project).assets.size).toBe(3)
 })
+it('동시에 보이는 두 자료는 처음부터 서로 다른 구석에 놓인다',()=>{
+  const p=project(), picture={...p.layers[0].media,kind:'image' as const}
+  expect(placeLayer(p,picture,3).position).toBe('tl')
+  const title=placeLayer({...p,layers:[]},picture,0,{name:'우리 반 뉴스'})
+  expect(title.position).toBe('tl')
+  expect(placeLayer({...p,layers:[title]},picture,1,{name:'최고예요!'}).position).toBe('tr')
+})
