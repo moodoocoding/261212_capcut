@@ -49,6 +49,8 @@ export const visibleSide=(scene:Scene)=>scene.media && (scene.news?.fullscreen |
   ? undefined : scene.news?.side
 export const voiceDuration=(scene:Scene)=>scene.voice
   ? Math.min(scene.length,scene.voiceLength ?? scene.length,scene.voice.duration-scene.voiceOffset) : 0
+// Decimal playhead times and the sum of scene lengths can differ by rounding.
+export const beforeTime=(at:number,boundary:number)=>at<boundary-1e-6
 export const duration=(p:Project)=>p.scenes.reduce((s,c)=>s+c.length,0)
 export const newCaption=(text:string, to:number, from=0):Caption=>({id:uid(),text,from,to,position:'bottom',style:'dark',size:'m'})
 export const newScene=(media?:Asset):Scene=>({

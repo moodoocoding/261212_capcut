@@ -1,4 +1,4 @@
-import {duration,limit,uid,visibleSide,type Asset,type Layer,type Project,type Scene} from './types'
+import {beforeTime,duration,limit,uid,visibleSide,type Asset,type Layer,type Project,type Scene} from './types'
 
 export const isAudio=(l:Layer)=>l.media.kind==='audio'
 export const sceneStart=(p:Project,i:number)=>p.scenes.slice(0,i).reduce((a,s)=>a+s.length,0)
@@ -181,8 +181,8 @@ export function layerSpans(p:Project,index:number) {
 
 export function locate(p:Project, seconds:number) {
   let index=0
-  while (index < p.scenes.length-1 && seconds>=p.scenes[index].length) {
+  while (index < p.scenes.length-1 && !beforeTime(seconds,p.scenes[index].length)) {
     seconds-=p.scenes[index++].length
   }
-  return {index,time:seconds}
+  return {index,time:beforeTime(0,seconds)?seconds:0}
 }
