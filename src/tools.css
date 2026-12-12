@@ -178,13 +178,3 @@
 @container(max-width:290px) {
   .ed-caption-times {grid-template-columns:1fr}
 }
-@media(min-width:851px) and (max-height:740px) and (orientation:landscape) {
-  .ed-caption-main {gap:5px}
-  .ed-caption-main .ed-field {grid-template-columns:minmax(0,1fr) auto;align-items:center}
-  .ed-caption-main .ed-field textarea {order:-1;height:48px}
-  .ed-caption-main .ed-heading {display:grid;gap:0;font-size:0;text-align:center}
-  .ed-caption-main .ed-heading b {padding:2px 6px}
-  .ed-caption-times > div {position:relative}
-  .ed-caption-times > div > span {position:absolute;top:3px;width:100%;text-align:center;font-size:13px;pointer-events:none}
-  .ed-caption-times strong {padding-top:15px}
-}
