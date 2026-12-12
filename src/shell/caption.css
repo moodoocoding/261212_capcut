@@ -1,0 +1,31 @@
+.vr-caption-lane {position:relative;background:#fff4d9;min-width:0;border-radius:9px;overflow:clip;user-select:none}
+.vr-caption-block {position:absolute;display:flex;height:100%;background:#ffe395;color:#65420b;
+  box-shadow:inset 0 0 0 1px #ebbf5b;border-radius:9px;overflow:hidden}
+.vr-caption-block.chosen {box-shadow:inset 0 0 0 3px #ad690c;z-index:1}
+.vr-caption-block button {min-height:48px;min-width:0;touch-action:pan-y;border-radius:8px;font-size:15px}
+.vr-caption-block button:active {transform:none}
+.vr-caption-block button:focus-visible {outline-offset:-4px}
+.vr-caption-block button:disabled {opacity:1}
+.vr-caption-block .vr-caption-clip {flex:1;cursor:pointer}
+.vr-caption-block.chosen .vr-caption-clip {cursor:grab}
+.vr-caption-clip span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr-caption-from,.vr-caption-to {flex:0 0 48px;cursor:ew-resize}
+.vr-caption-from::after,.vr-caption-to::after {content:'';height:18px;width:4px;
+  border-inline:3px solid #886321;border-radius:2px}
+.vr-caption-lane>span {position:sticky;left:0;display:inline-block;line-height:48px;padding-left:13px;color:#75521a;font-size:14px}
+.vr-caption-actions {display:flex;color:#65420b;background:#fff4d9;border-radius:10px}
+.vr-caption-actions>button:first-child {flex:1;gap:5px;padding:0;justify-content:center}
+.vr-caption-actions>button[aria-label] {width:48px;height:48px;justify-content:center;padding:0;border-radius:9px}
+.vr-caption-list {display:grid;gap:7px}
+.vr-caption-list button {display:grid;justify-content:stretch;text-align:left;gap:1px;background:#fff6dd;
+  padding:9px 12px;color:#593909;white-space:pre-wrap;overflow-wrap:anywhere}
+.vr-caption-list button span {color:#805318;font-size:14px}
+.vr-caption-list button[aria-pressed=true] {box-shadow:inset 0 0 0 2px #b06f11}
+@media(max-width:800px) {
+  .vr-caption-actions>button:first-child svg {display:none}
+  .vr-caption-actions>button[aria-label] svg {display:block}
+}
+.vr-caption-actions {width:100%;font-size:15px}
+.vr-caption-actions>button[aria-label] {position:relative}
+.vr-caption-actions>button[aria-label]::before {content:'';position:absolute;left:0;top:20%;bottom:20%;border-left:1px solid currentColor;opacity:.2}
+.vr-caption-block {scroll-margin-inline-start:var(--labels,0)}

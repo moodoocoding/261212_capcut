@@ -2,9 +2,9 @@ import {locate, sliceLayers, sceneStart, shorteningNotice} from '../layers'
 import {useMemo, useEffect, useRef, useState} from 'react'
 import {BookOpen, Captions, CheckCircle2, Download, House, Images, Maximize, Pause, Pencil, Play, Redo2, RotateCcw, Scissors, Tv, Undo2, Volume2} from 'lucide-react'
 import type {Active} from '../App'
-import {duration, limit, maxDuration, newScene, type Notify, type Project, type Scene} from '../types'
+import {duration, limit, maxDuration, newScene, type Caption, type Notify, type Project, type Scene} from '../types'
 import {Player} from '../Player'
-import {Tools} from '../Tools'
+import {Tools, addCaption} from '../Tools'
 import {NewsPanel} from '../NewsPanel'
 import {cutError, cutImpact, splitScene, trimScene, type CutRange} from '../edit'
 import {Session} from './session'
@@ -42,7 +42,11 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   const [confirmation,confirm]=useState<Confirmation>()
   const [cut,setCut]=useState<(CutRange & {sceneId:string})>()
   const draft=cut?.sceneId===scene.id?cut:undefined
-  const [captionTarget,setCaptionTarget]=useState<string>()
+  const [captionDraft,previewCaption]=useState<Project>()
+  const [captionRequest,requestCaption]=useState<{sceneId:string;id:string;focus?:boolean}>()
+  const request=captionRequest?.sceneId===scene.id?captionRequest:undefined
+  const captionTarget=scene.captions.find(c=>c.id===request?.id)
+    ?? scene.captions.find(c=>c.from<=time && time<c.to) ?? scene.captions[0]
   const [boundary,setBoundary]=useState(0)
   const [playing,setPlaying]=useState(false)
   const [wide,setWide]=useState(false)
@@ -75,6 +79,37 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     work.go(i,t)
     render(work.project)
     schedule(work.project)
+  }
+  function openCaption(i:number,c:Caption,focus=false) {
+    go(i,c.from)
+    requestCaption({sceneId:scenes[i].id,id:c.id,focus})
+    setTab('captions')
+  }
+  function insertCaption() {
+    pause()
+    const {index:i,time,scenes}=work.project
+    const target=scenes[i]
+    const c=addCaption(target,time,notify)
+    if (!c) return
+    if (!target.captions.includes(c) && !change(()=>work.update({
+      ...target,captions:[...target.captions,c].sort((a,b)=>a.from-b.from)
+    }))) return
+    openCaption(i,c,true)
+  }
+  function showCaption(c?:Caption,at?:number) {
+    previewCaption(c ? {...p,time:at??p.time,scenes:scenes.map((s,i)=>i!==index?s:{
+      ...s,captions:s.captions.map(item=>item.id===c.id?c:item)
+    })}:undefined)
+  }
+  function editCaption(i:number,c:Caption,at:number) {
+    const target=scenes[i]
+    if (change(()=>{
+      work.go(i,at)
+      work.update({...target,captions:target.captions.map(item=>item.id===c.id?c:item).sort((a,b)=>a.from-b.from)})
+    })) {
+      requestCaption({sceneId:target.id,id:c.id})
+      setTab('captions')
+    }
   }
   function play(range?:{from:number;to:number}) {
     lastFrame.current=null
@@ -230,8 +265,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   }
   useEffect(()=>{
     if(panel.current) panel.current.scrollTop=0
-    if(captionTarget) setCaptionTarget(undefined)
-  },[current,scene.id,captionTarget])
+  },[current,scene.id,request?.id])
   useEffect(()=>{
     if (wide) wideClose.current?.focus()
     const leave=(e:KeyboardEvent)=>{
@@ -267,7 +301,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     <main className={'vr-edit'+(wide?' vr-watch':'')}>
       <section className="vr-monitor" data-help="preview" aria-label="미리보기">
         <div className="screen">
-          <Player key={run} project={p} playing={playing} onTime={onTime} onFrame={at=>{lastFrame.current=at;head.current?.(at)}} onEnd={pause} notify={notify}/>
+          <Player key={run} project={captionDraft??p} playing={playing} onTime={onTime} onFrame={at=>{lastFrame.current=at;head.current?.(at)}} onEnd={pause} notify={notify}/>
         </div>
         <div className="vr-transport vr-row">
           <button className="primary" data-help="play" aria-label={playing?'멈춤':'전체 재생'} title={playing?'멈춤':'전체 재생'} onClick={()=>playing?pause():play()}>
@@ -286,7 +320,8 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
           <button key={id} data-help={id} aria-pressed={id===current} onClick={()=>{pause();setTab(id)}}><Icon size={23}/>{label}</button>)}</div>
         <div ref={panel} className="vr-panel-scroll" inert={readOnly}>
           {current==='news'?<NewsPanel key={scene.id} {...controls}/>:
-            <Tools {...controls} tab={current} captionTarget={captionTarget} split={split} add={add} replace={()=>draft?returnToCut():show('replace')} remove={remove}
+            <Tools {...controls} scene={captionDraft?.scenes[index]??scene} tab={current} captionTarget={captionTarget?.id} captionRequest={request}
+              captionOffset={sceneStart(p,index)} captionSelected={id=>{if (id!==request?.id) requestCaption({sceneId:scene.id,id})}} split={split} add={add} replace={()=>draft?returnToCut():show('replace')} remove={remove}
               draft={draft} applyCut={()=>applyCut()} setDraft={range=>{
                 if (cut && !draft) {if (range) returnToCut(); return}
                 setCut(range && {...range,sceneId:scene.id})
@@ -297,6 +332,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
         </div>
       </aside>
       {!wide && <Timeline project={p} head={head} playing={playing} pause={pause} notify={notify}
+        captions={{selected:current==='captions'?captionTarget?.id:undefined,select:openCaption,add:insertCaption,edit:editCaption,preview:showCaption}}
         seek={at=>{const pos=locate(p,at);go(pos.index,pos.time)}}
         apply={(layers,at)=>change(()=>work.edit({...p,layers,...locate(p,at)}))} select={go} readOnly={readOnly} move={(a,b)=>change(()=>work.move(a,b))}
         add={add} remove={remove} transition={i=>{setBoundary(i);show('transition')}} help={help}/>}
@@ -317,7 +353,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     {(mode==='finish'||mode==='savedCut') && <Finish project={p} close={close} help={help} home={home} saved={saved} error={error} flush={flush} savingCut={mode==='savedCut'}/>}
     {mode==='export' && <Exporter project={p} close={close} help={help} fix={(i,caption)=>{
       go(i,caption?.from)
-      setCaptionTarget(caption?.id)
+      if (caption) requestCaption({sceneId:scenes[i].id,id:caption.id})
       setTab(caption?'captions':scenes[i].news?'news':'media')
       close()
     }}/>}
