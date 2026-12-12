@@ -1,0 +1,67 @@
+.vr-header{background:#fff;border-bottom:1px solid #e1e7f1}
+.vr-wrap{width:min(89%,1180px);margin-inline:auto}
+.vr-top{min-height:clamp(70px,9vh,80px);font-size:17px}
+.vr-brand{font-weight:850;font-size:25px;letter-spacing:-.052em;gap:9px}
+.vr-brand svg{width:46px;height:46px}
+.vr-home{padding-block:clamp(21px,3.6vh,54px) 10px}
+.vr-home h1{font-size:clamp(29px,2.9vw,38px);font-weight:800;margin-bottom:clamp(14px,2.3vh,22px);letter-spacing:-.045em}
+.vr-home h1 svg{vertical-align:top;margin-left:9px;width:36px;height:33px}
+.vr-starts{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.vr-start{position:relative;border-radius:26px;padding:clamp(21px,3vh,36px) clamp(21px,2.4vw,35px);isolation:isolate;overflow:hidden;background:#dfe8ff;flex-direction:column;align-items:start;justify-content:space-between;gap:14px;text-align:left;min-height:clamp(190px,26vh,242px);color:#354e80;font-weight:530;font-size:clamp(16px,1.45vw,19px)}
+.vr-start strong{display:block;font-size:clamp(24px,2.38vw,32px);line-height:1.27;letter-spacing:-.04em;font-weight:820;color:#163884;margin-bottom:6px}
+.vr-start.vr-news{background:#d4f4eb;color:#23615a}
+.vr-news strong{color:#085c55}
+.vr-start>svg{position:absolute;right:1%;bottom:1%;height:95%;width:48%;z-index:-1;transition:transform .2s}
+.vr-go{border-radius:14px;background:var(--blue);font-size:17px;font-weight:700;color:white;padding:0 21px;min-height:49px;display:inline-flex;align-items:center;gap:9px}
+.vr-news .vr-go{background:#007565}
+.vr-recent{margin:clamp(14px,3vh,40px) 0 8px}
+.vr-recent h2 button{gap:10px;font-size:25px;font-weight:790}
+.vr-recent>button{font-size:16px;color:var(--muted);gap:4px;min-width:unset}
+.vr-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.vr-tile{position:relative}
+.vr-tile-open{display:block;width:100%;text-align:left}
+.vr-photo{display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;position:relative;background-color:#e6edf8;transition:transform .18s;border-radius:17px;color:#58709d}
+.vr-photo img{width:100%;height:100%;position:absolute;object-fit:cover}
+.vr-duration,.vr-sample{position:absolute;right:11px;bottom:10px;background:#07162ac9;color:white;border-radius:7px;padding:3px 8px;font-size:14px;font-weight:630;line-height:1.35}
+.vr-sample{inset:10px auto auto 10px;backdrop-filter:blur(6px);background:#fffffff5;color:#233d6f;font-size:14px;font-weight:750}
+.vr-tile-open strong{display:block;font-size:20px;margin:11px 44px 2px 2px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;letter-spacing:-.035em;font-weight:760}
+.vr-tile-open small{margin-left:2px;font-size:15px;font-weight:500;color:var(--muted)}
+.vr-tile .vr-delete{position:absolute;right:-2px;bottom:10px;color:var(--muted)}
+.vr-home footer{margin:12px auto 0;justify-content:center;color:var(--muted);font-size:15px;flex-wrap:wrap;gap:2px 20px}
+.vr-home footer .vr-row{gap:6px}
+.vr-home footer button{color:#3053c2}
+.vr-studios{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.vr-studios button{padding:5px 5px 10px;min-width:0;flex-direction:column}
+.vr-studios canvas{border-radius:8px;width:100%}
+@media(hover:hover){.vr-tile-open:enabled:hover{box-shadow:none}.vr-tile-open:hover .vr-photo,.vr-start:hover>svg{transform:translateY(-3px)}}
+@media(max-width:1000px){
+  .vr-wrap{width:94%}
+  .vr-starts,.vr-shelf{gap:14px}
+  .vr-start>svg{width:45%}
+  .vr-tile-open strong{font-size:18px}
+  .vr-tile-open small{font-size:14px}
+}
+@media(max-width:760px){
+  .vr-home{padding:16px 0}
+  .vr-top{min-height:65px}
+  .vr-brand{font-size:20px;gap:4px}
+  .vr-brand svg{width:34px}
+  .vr-top button{font-size:15px;padding:0 10px}
+  .vr-home h1{font-size:25px}
+  .vr-starts,.vr-shelf,.vr-studios{grid-template-columns:1fr}
+  .vr-start{min-height:164px;padding:16px 21px;gap:9px}
+  .vr-start strong{font-size:23px;margin-bottom:3px}
+  .vr-go{padding:0 14px;font-size:16px}
+  .vr-recent h2 button{font-size:21px}
+  .vr-tile-open{display:grid;grid-template-columns:38% 1fr;align-items:center;gap:0 10px}
+  .vr-photo{grid-row:1/3;border-radius:11px}
+  .vr-tile-open strong{align-self:end;margin:0 0 3px}
+  .vr-tile .vr-tile-open strong{margin-right:34px}
+  .vr-tile-open small{align-self:start}
+  .vr-sample,.vr-duration{font-size:12px;padding:2px 5px}
+  .vr-sample{top:5px;left:5px}
+  .vr-duration{bottom:5px;right:5px}
+  .vr-studios button{flex-direction:row;justify-content:start;gap:20px;padding:5px}
+  .vr-studios canvas{width:51%}
+  .vr-home footer{margin-top:24px;text-align:center}
+}

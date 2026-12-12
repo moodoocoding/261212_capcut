@@ -1,0 +1,48 @@
+@font-face{font-family:'Pretendard Variable';src:url('/fonts/Pretendard.woff2') format('woff2');font-display:swap;font-weight:100 900}
+:root{--ink:#172544;--blue:#3056dc;--muted:#506485;--line:#dbe4f3;--pale:#edf2ff;--bg:#f3f6fc;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:#4271ed22}
+html{background:var(--bg);color:var(--ink);font:16px/1.45 'Pretendard Variable','Noto Sans KR',sans-serif;letter-spacing:-.022em;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p,figure{margin:0}
+body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3{line-height:1.27;font-weight:790;letter-spacing:-.035em;text-wrap:balance;scroll-margin-top:30px}
+button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}
+button,.vr-button{cursor:pointer;background:none;border:0;min-width:48px;min-height:48px;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;touch-action:manipulation;font-weight:680;border-radius:12px;transition:background-color .15s}
+button>svg,.vr-button>svg{flex:none}
+button:disabled{opacity:.42;cursor:default}
+button:active:enabled,.vr-button:active{transform:scale(.98)}
+:focus-visible{outline:3px solid #b04b0e;outline-offset:2px}
+[hidden]{display:none!important}
+@media(hover:hover){button:enabled:hover,.vr-button:hover{box-shadow:inset 0 0 0 100vmax #4355a110}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.primary,.outline,.tint,.danger,.vr-button{padding:0 17px}
+.primary{background:var(--blue);color:white}
+.outline{border:1px solid var(--line);background:white}
+.tint{background:var(--pale);color:#244bc9}
+.danger{background:#b4223b;color:#fff}
+.vr-button{text-decoration:none}
+input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-width:0;min-height:48px;margin:0;accent-color:var(--blue)}
+input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select{border:1px solid #c4d1e7;border-radius:11px;background:#f9fbff;padding:10px 13px}
+input[type=range]{touch-action:pan-y;cursor:pointer}
+input[type=checkbox]{width:21px;height:21px;accent-color:var(--blue);flex:none}
+textarea{resize:vertical}
+.vr-row{display:flex;align-items:center;gap:12px}
+.vr-between{justify-content:space-between}
+.vr-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:9px;margin-top:20px}
+.vr-actions>*{flex:1 0 auto;max-width:100%}
+.vr-error{color:#af1931;font-weight:650}
+.vr-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#132644;color:white;padding:13px 21px;border-radius:17px;box-shadow:0 5px 20px #12203622;z-index:30;font-weight:650;max-width:min(90%,620px);width:max-content;pointer-events:none}
+.vr-dialog{width:min(94%,510px);max-width:none;max-height:90dvh;margin:auto;border:0;background:white;color:inherit;border-radius:22px;box-shadow:0 18px 80px #07193330;padding:18px 25px 25px;overscroll-behavior:contain}
+.vr-dialog::backdrop{background:#12274872}
+.vr-dialog.vr-wide{width:min(94%,850px)}
+.vr-dialog .vr-heading{margin-bottom:13px;gap:0}
+.vr-heading h2{flex:1}
+.vr-heading button{color:var(--muted)}
+.vr-dialog p{margin-block:9px;line-height:1.55}
+.vr-dialog label{font-weight:650}
+.vr-dialog label>input{margin-top:6px}
+.vr-note{color:var(--muted);font-size:15px}
+.vr-choices{display:grid;gap:10px}
+.vr-choices>button{min-height:58px}
+.vr-prompt{padding:13px 16px;background:#f2f6ff;border-radius:14px}
+.vr-dialog video{width:100%;max-height:40vh;background:black;border-radius:14px}
+@media(max-width:520px){.vr-dialog{padding:12px 16px 18px}.vr-heading h2{font-size:21px}.vr-dialog .vr-actions>*{padding:0 10px}}

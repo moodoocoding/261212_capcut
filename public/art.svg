@@ -1,0 +1,42 @@
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<linearGradient id="cl" x1="0" x2=".8" y2=".9"><stop stop-color="#658fff"/><stop offset="1" stop-color="#2147dd"/></linearGradient>
+<linearGradient id="dk" x1="0" x2=".9" y2=".6"><stop stop-color="#425997"/><stop offset="1" stop-color="#152245"/></linearGradient>
+<linearGradient id="mg" x1=".1" y1="0" x2=".75" y2="1"><stop stop-color="#3fd4bf"/><stop offset="1" stop-color="#098780"/></linearGradient>
+<linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dcebf8"/></linearGradient>
+<linearGradient id="sun" x2=".9" y2="1"><stop stop-color="#fff08a"/><stop offset="1" stop-color="#ffae18"/></linearGradient>
+<radialGradient id="mic" cx=".32" cy=".2" r=".78"><stop stop-color="#667fa8"/><stop offset=".6" stop-color="#364973"/><stop offset="1" stop-color="#12203e"/></radialGradient>
+<pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#070e23" opacity=".47"/></pattern>
+<symbol id="spark" viewBox="0 0 30 32"><path fill="currentColor" d="M14 1q1-2 2 0C18 12 20 12 29 15q2 1 0 2C19 20 18 20 16 31q-1 2-2 0C12 21 11 20 1 17q-2-1 0-2C11 12 12 11 14 1"/></symbol>
+<symbol id="brand" viewBox="0 0 52 48">
+<g transform="rotate(-8 25 25)"><rect x="5" y="13" width="40" height="32" rx="10" fill="url(#cl)"/><path d="M20 22q0-3 3-2l12 7q3 1.5 0 3L23 37q-3 1-3-2Z" fill="white"/><path d="M6 12 40 5" stroke="#182d65" stroke-width="9" stroke-linecap="round"/><path d="m10 7 6 7m5-9 6 7m5-10 6 7" stroke="#fff" stroke-width="4"/></g>
+<use href="#spark" x="36" y="1" width="16" height="17" color="#ffb921"/></symbol>
+<symbol id="freeart" viewBox="0 0 290 222">
+<ellipse cx="155" cy="199" rx="95" ry="10" fill="#779bf6" opacity=".17"/>
+<g transform="rotate(16 198 114)"><rect x="135" y="51" width="119" height="117" rx="14" fill="#adbfed"/><rect x="134" y="46" width="119" height="117" rx="14" fill="#fff"/>
+<rect x="143" y="55" width="100" height="85" rx="7" fill="#91dfff"/><circle cx="220" cy="74" r="11" fill="#fff5a2"/><path d="M143 131 182 89 209 117 228 95 243 112v22q0 6-7 6h-86q-7 0-7-9" fill="#35b6ac"/></g>
+<g transform="rotate(-10 128 140)">
+<rect x="57" y="80" width="163" height="112" rx="16" fill="#1234ac"/><rect x="54" y="78" width="163" height="108" rx="16" fill="url(#cl)"/>
+<path d="M54 109V89q0-9 9-9h145q9 0 9 9v20" fill="url(#dk)"/>
+<path d="m75 80-16 29h22l17-29Zm43 0-16 29h22l17-29Zm43 0-16 29h22l17-29Zm43 0-16 29h22l7-12v-8q0-9-9-9Z" fill="#fafcff"/>
+<g transform="rotate(-13 55 80)"><rect x="54" y="51" width="165" height="29" rx="7" fill="url(#dk)"/><path d="m62 51 17 29h23L85 51Zm44 0 17 29h23l-17-29Zm44 0 17 29h23l-17-29Zm44 0 17 29q8 0 8-8V57q0-6-8-6Z" fill="#fff"/></g>
+<path d="M119 128q0-8 7-5l34 20q5 4 0 8l-34 19q-7 3-7-5Z" fill="#2044c3"/>
+<path d="M119 124q0-8 7-5l34 20q5 4 0 8l-34 19q-7 3-7-5Z" fill="white"/>
+</g><use href="#spark" x="20" y="53" width="36" height="40" color="#ffbf25"/><use href="#spark" x="225" y="160" width="31" height="32" color="#ffae15"/><use href="#spark" x="248" y="138" width="17" height="18" color="#fff"/>
+<path d="M48 160l-12 10m8-26-20 3" stroke="#7190f6" stroke-width="7" stroke-linecap="round"/>
+</symbol>
+<symbol id="newsart" viewBox="0 0 290 222">
+<ellipse cx="156" cy="199" rx="94" ry="10" fill="#2c9a88" opacity=".14"/>
+<g transform="rotate(-7 151 98)">
+<rect x="40" y="41" width="185" height="119" rx="20" fill="#8accbe"/><rect x="37" y="35" width="185" height="119" rx="20" fill="url(#card)"/><rect x="46" y="44" width="167" height="99" rx="13" fill="url(#mg)"/>
+<g stroke="#b0fbed" stroke-width="2.2" opacity=".85" fill="none"><circle cx="124" cy="93" r="39"/><ellipse cx="124" cy="93" rx="18" ry="39"/><path d="M85 93h78m-39-39v78M91 73q33 9 66 0M91 113q33-9 66 0"/></g>
+<rect x="60" y="111" width="90" height="19" rx="5" fill="#fff"/><rect x="60" y="111" width="25" height="19" rx="4" fill="#ffc644"/><path d="M92 120h49" stroke="#214671" stroke-width="5" stroke-linecap="round"/>
+</g>
+<g transform="translate(206 84) rotate(33)">
+<rect x="-15" y="2" width="30" height="135" rx="12" fill="url(#dk)"/><path d="M-9 118h17" stroke="#7283a7" stroke-width="4"/>
+<circle r="44" fill="url(#mic)"/><circle r="43" fill="url(#dots)"/><path d="M-42 0H42" stroke="#111e3a" stroke-width="8" stroke-linecap="round"/><path d="M-42 -2H42" stroke="#556988" stroke-width="3" stroke-linecap="round"/>
+<rect x="-37" y="27" width="74" height="52" rx="9" fill="#bc503e"/><rect x="-38" y="23" width="74" height="51" rx="10" fill="#ff6759"/><text font-family="Arial,sans-serif" font-weight="900" font-size="19" text-anchor="middle" x="-1" y="55" fill="white">NEWS</text></g>
+<use href="#spark" x="21" y="13" width="32" height="36" color="#ffb917"/><use href="#spark" x="220" y="146" width="32" height="36" color="#ffbb15"/>
+<path d="M246 45l9-14m3 29 16-8" stroke="#119e8e" stroke-width="7" stroke-linecap="round"/>
+</symbol>
+</defs></svg>
