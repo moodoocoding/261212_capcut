@@ -109,6 +109,16 @@
   .vr-strip .vr-reorder button{font-size:14px;flex-direction:column;gap:1px;padding:0}
   .vr-strip .vr-strip-top{gap:2px}
 }
+/* When both ends are hidden, leave room for both jumps even at full zoom. */
+.vr-strip-top:has(.vr-jump+.vr-jump)>div:first-child span{display:none}
+@media(max-width:1010px){
+  .vr-strip-top:has(.vr-jump+.vr-jump) h2{display:none}
+}
+.vr-strip .vr-strip-top:has(.vr-jump+.vr-jump) button{padding-inline:3px}
+@media(max-width:970px){
+  .vr-strip .vr-strip-top:has(.vr-jump+.vr-jump) .vr-reorder button{padding-inline:0}
+  .vr-strip-top:has(.vr-jump+.vr-jump) .vr-additions :is(.tint,.primary) svg{display:none}
+}
 @media(max-width:850px){
   .vr-strip .vr-strip-top{flex-wrap:wrap;justify-content:space-between}
   .vr-strip .vr-zoom{margin-right:0}

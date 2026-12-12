@@ -41,14 +41,13 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
   const [deleting,setDeleting]=useState<Track>()
   const [library,setLibrary]=useState<{initial?:TrackKind|'scene';lane?:1|2}>()
   const [reveal,setReveal]=useState<Track>()
-  const [hiddenRows,setHiddenRows]=useState(0)
+  const [above,setAbove]=useState(0)
+  const [below,setBelow]=useState(0)
   const shown=(kind:TrackKind)=>extra.includes(kind)||layers.some(l=>belongsTo(l,{kind,lane:2}))
   const rows:Track[]=[]
   if(shown('visual')) rows.push({kind:'visual',lane:2})
   rows.push({kind:'visual',lane:1},{kind:'audio',lane:1})
   if(shown('audio')) rows.push({kind:'audio',lane:2})
-  const hiddenRow=hiddenRows>0?rows.at(-1):hiddenRows<0?rows[0]:undefined
-  const direction=(hiddenRows>0?'아래 ':'위 ')+Math.abs(hiddenRows)+'줄'
   const cursor=useRef<HTMLDivElement>(null)
   const video=useRef<HTMLInputElement>(null)
   const audio=useRef<HTMLInputElement>(null)
@@ -69,12 +68,22 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
   function checkScroll() {
     const el=strip.current!
     const bottom=el.scrollHeight-el.scrollTop-el.clientHeight
-    const distance=Math.max(bottom,el.scrollTop)
-    if(distance<=1) return setHiddenRows(0)
     // Only the extra tracks scroll behind the pinned ruler, captions and scenes.
     const [first,second]=el.querySelectorAll<HTMLElement>('[data-track]')
-    const count=Math.ceil((distance-1)/(second.offsetTop-first.offsetTop))
-    setHiddenRows(bottom>=el.scrollTop?count:-count)
+    const pitch=second.offsetTop-first.offsetTop
+    const count=(distance:number)=>distance>1 && pitch>0 ? Math.ceil((distance-1)/pitch) : 0
+    setAbove(count(el.scrollTop))
+    setBelow(count(bottom))
+  }
+  function jump(row:Track,count:number) {
+    if(!count) return null
+    const down=row.kind==='audio'
+    const direction=(down?'아래 ':'위 ')+count+'줄'
+    return <button className="vr-jump" data-help="show-track" data-kind={row.kind}
+      aria-label={trackName(row)+' 보기'} aria-description={direction+'이 가려져 있어요.'} onClick={()=>setReveal(row)}>
+      {down?<ArrowDown size={19}/>:<ArrowUp size={19}/>}
+      <span><small>{direction}</small>{trackName(row)} 보기</span>
+    </button>
   }
   useLayoutEffect(()=>{
     const root=strip.current!
@@ -190,11 +199,8 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
         {width>viewport+1 && <button aria-label="뒤 시간 보기" onClick={()=>scroll(1)}><ChevronRight size={20}/></button>}
       </div>
       <div className="vr-row vr-additions">
-        {hiddenRow && <button className="vr-jump" data-help="show-track" data-kind={hiddenRow.kind}
-          aria-label={trackName(hiddenRow)+' 보기'} aria-description={direction+'이 가려져 있어요.'} onClick={()=>setReveal(hiddenRow)}>
-          {hiddenRows>0?<ArrowDown size={19}/>:<ArrowUp size={19}/>}
-          <span><small>{direction}</small>{trackName(hiddenRow)} 보기</span>
-        </button>}
+        {jump(rows[0],above)}
+        {jump(rows[rows.length-1],below)}
         {!readOnly && <>
           <button className="tint" data-help="library" onClick={()=>browse()}><LibraryBig size={19}/>기본 자료함</button>
           <button className="primary" data-help="add-lane" onClick={()=>{pause();setManage(true)}}><Plus size={19}/>줄 추가</button>

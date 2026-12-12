@@ -212,13 +212,21 @@ export async function saveProject(project: Project) {
   }
 }
 
-export async function deleteProject(id: string) {
+export async function deleteProject(id: string, expected?: Pick<Summary, 'name' | 'updated'>) {
   const release = await lock(id)
   if (!release) throw new Error(busy)
   try {
     const tx = (await database()).transaction(['projects', 'assets'], 'readwrite')
+    const works = tx.objectStore('projects')
+    if (expected) {
+      const current = (await works.get(id))?.info
+      if (!current || current.updated !== expected.updated || current.name !== expected.name) {
+        await tx.done
+        throw new Error('작품이 바뀌어 지우지 않았어요. 목록에서 별칭과 저장 시각을 다시 확인해 주세요.')
+      }
+    }
     await Promise.all([
-      tx.objectStore('projects').delete(id),
+      works.delete(id),
       tx.objectStore('assets').delete(filesFor(id)),
       tx.done,
     ])

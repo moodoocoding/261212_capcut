@@ -229,17 +229,18 @@ function Exercise({id,active,data,close,retry,review}:SceneProps & {data:Samples
         </>)
       case 'cleanup': {
         const copy='운동장 소식 사본'
-        if(stage===1) return task(1,'지울 이름이 ‘운동장 소식 사본’인지 확인해요.',<>
-          <p>‘{copy}’을 지울까요? 지우면 되돌릴 수 없어요. 갤러리 원본은 남아요.</p>
+        if(stage===1) return task(1,'별칭과 저장 시각을 보고 내 사본이 맞는지 확인해요.',<>
+          <p>{copy} · 10월 15일 오후 2:30 저장</p>
+          <p>지우면 되돌릴 수 없어요. 갤러리 원본은 남아요.</p>
           {action('취소',()=>advance(0),'outline')}
-          {action('작품 지우기',()=>{setCopies(copies.filter(c=>c!==copy));advance(2)},'danger')}
-        </>)
-        if(copies.includes(copy)) return task(0,'저장 공간이 부족해요. 연습 목록에서 필요 없는 사본만 골라요.',<>
-          {copies.map(c=><button className="outline" key={c} onClick={()=>{
+          {action('작품 지우기',()=>{setCopies(copies.filter(c=>c!==copy));advance(2)},'danger','confirm-delete')}
+        </>,'confirm-delete')
+        if(copies.includes(copy)) return task(0,'저장 공간이 부족해요. ‘운동장 소식 사본’만 골라요.',<>
+          {copies.map(c=><button className="outline" key={c} data-help={c===copy?'delete-copy':undefined} onClick={()=>{
             if(c!==copy) return notify('이건 다른 모둠의 뉴스예요. 내 사본을 골라요.')
             notify('');advance(1)
           }}>{c} 삭제</button>)}
-        </>)
+        </>,'delete-copy')
         return task(2,'공간이 생겼어요. 다시 저장해 봐요.',<>
           <p>남은 작품 · {copies.join(', ')}<br/>갤러리 원본도 그대로예요.</p>
           {saved?<p>연습 자료함에 저장했어요.</p>:action('다시 시도',()=>save(p))}
