@@ -29,3 +29,17 @@
 .vr-caption-actions>button[aria-label] {position:relative}
 .vr-caption-actions>button[aria-label]::before {content:'';position:absolute;left:0;top:20%;bottom:20%;border-left:1px solid currentColor;opacity:.2}
 .vr-caption-block {scroll-margin-inline-start:var(--labels,0)}
+
+/* On a portrait tablet the full preview and all six rows stay above the tools. */
+@media (orientation:portrait) {
+  @container (min-width:650px) {
+    .vr-panel .ed-caption-main {grid-template-columns:minmax(0,1fr) 228px;gap:10px 16px}
+    .vr-panel .ed-caption-main .ed-field {grid-column:1/-1;grid-template-columns:124px 1fr;align-items:center;gap:12px}
+    .vr-panel .ed-caption-main .ed-heading {flex-wrap:wrap}
+    .vr-panel .ed-caption-main .ed-heading b {margin-left:0}
+    .vr-panel .ed-caption-times {gap:16px}
+    .vr-panel .ed-caption-times>div {display:flex;align-items:center;gap:7px}
+    .vr-panel .ed-caption-times>div>div {flex:1}
+    .vr-panel .ed-caption-play {grid-template-columns:1fr 76px}
+  }
+}
