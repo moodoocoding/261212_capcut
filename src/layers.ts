@@ -6,7 +6,11 @@ export const sourceTime=(l:Layer,at:number)=>Math.max(0,l.offset+at-l.start)
 export const layerEnd=(l:Layer)=>l.start+l.length
 
 const lanes=[1,2] as const
-const laneOf=(l:Layer)=>l.lane??1
+// Device saves and portable backups can contain values outside the TS type.
+export function laneOf({lane=1}:{lane?:unknown}):1|2 {
+  if (lane!==1 && lane!==2) throw Error('줄 번호를 확인해 주세요. 화면과 소리는 각각 1번과 2번 줄만 쓸 수 있어요.')
+  return lane
+}
 const overlaps=(a:Layer,b:Layer)=>a.start<layerEnd(b)-1e-6 && b.start<layerEnd(a)-1e-6
 
 function available(layers:Layer[],layer:Layer,lane:1|2) {

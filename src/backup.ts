@@ -1,3 +1,4 @@
+import { laneOf } from './layers'
 import { separate, projectAssets } from './projectFiles'
 import { maxBytes, readAsset } from './media'
 import { duration, limit, maxCaptions, maxDuration, newsFields, uid, type Asset, type Layer, type Caption, type News, type Project, type Scene } from './types'
@@ -102,8 +103,7 @@ function readProject(value: unknown, assets: Map<string, Asset>, version: 1|2): 
     const l = object(item)
     const media = resolve(l.media, assets.get(str(l.media))?.kind === 'audio')
     check(media)
-    const lane = version === 1 || l.lane === undefined ? 1 : l.lane
-    check(lane === 1 || lane === 2)
+    const lane = version === 1 ? 1 : laneOf(l)
     return {
       id: uid(), media, start: number(l.start, maxDuration), length: number(l.length, maxDuration),
       offset: number(l.offset, 86400), volume: number(l.volume), size: number(l.size),

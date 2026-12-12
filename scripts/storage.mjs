@@ -192,12 +192,16 @@ try {
     data.project.layers[0].lane = 3
     const invalid = await restore(await withHeader(2)).then(() => false, () => true)
     const describe = work => work.layers.map(l => [l.lane, l.follow, l.start])
+    // A damaged edit must not replace the last usable device save.
+    const damaged = structuredClone(p)
+    damaged.layers[0].lane = 3
+    const refused = await saveProject(damaged).then(() => false, () => true)
     const local = await loadProject(p.id)
     await deleteProject(p.id)
-    return { local: describe(local), portable: describe(copy), invalid }
+    return { local: describe(local), portable: describe(copy), invalid, refused }
   })
   const fixed = [[1,false,1],[1,false,2]]
-  assert.deepEqual(old, { local: fixed, portable: fixed, invalid: true })
+  assert.deepEqual(old, { local: fixed, portable: fixed, invalid: true, refused: true })
   console.log('TL-04 기존 기기 저장본과 1판 백업의 시각을 유지하고 잘못된 줄 번호는 거절')
 
 } finally {
