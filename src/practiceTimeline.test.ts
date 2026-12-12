@@ -6,9 +6,12 @@ it('응원하는 글을 그대로 두고 5초부터 8초 직전까지 보여야 
   const cheer=newCaption('달려라, 우리 반!',5,1)
   const scene={...newScene(),length:8,captions:[cheer]}
   const project=newProject('운동회',[newScene(),scene,newScene()])
-  const task=()=>timelineTask('timing',project,{selected:cheer.id})
+  const progress={selected:cheer.id,played:false}
+  const task=()=>timelineTask('timing',project,progress)
   expect(task().success).toBe(false)
   cheer.to=4
+  expect(task().success).toBe(false)
+  progress.played=true
   expect(task().success).toBe(true)
   cheer.text='다른 글'
   expect(task().success).toBe(false)

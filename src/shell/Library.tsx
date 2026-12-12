@@ -4,13 +4,13 @@ import {duration,limit,maxDuration,newScene,type Asset,type Layer,type Project,t
 import {layerEnd,placeLayer,sceneStart} from '../layers'
 import {newsScene} from '../newsRender'
 import {remainingSpace} from '../store'
-import {Dialog,message,useObjectURL} from './common'
+import {Dialog,message,useObjectURL,type Help} from './common'
 import {libraryAsset,material,materials,sections,type MaterialId,type Section} from './libraryMedia'
 import './library.css'
 
 type Props={
   project:Project; close:()=>void; addScene:(scene:Scene)=>boolean; addLayer:(layer:Layer)=>boolean
-  initial?:'visual'|'audio'|'scene'; lane?:1|2
+  help?:Help;initial?:'visual'|'audio'|'scene'; lane?:1|2
 }
 const categories:Record<NonNullable<Props['initial']>|'all',Section[]>={
   all:['photo','background','sticker','fx','music'],visual:['sticker','photo'],
@@ -98,7 +98,7 @@ function plan(p:Project,id:MaterialId,asset:Asset,append:boolean,template:boolea
   }
 }
 
-export function Library({project,close,addScene,addLayer,initial,lane}:Props) {
+export function Library({project,close,addScene,addLayer,initial,lane,help}:Props) {
   const [id,choose]=useState<MaterialId>(initial==='visual'?'badge':initial==='scene'?'school':'bell')
   const item=material(id)
   const {section}=item
@@ -132,7 +132,11 @@ export function Library({project,close,addScene,addLayer,initial,lane}:Props) {
     } catch(err) {setError(message(err))}
     finally {setBusy(false)}
   }
-  return <Dialog wide title="기본 자료함" close={busy?undefined:close}>
+  const guide=help&&!busy ? ()=>{
+    setListening(false)
+    help(audio?'bell':section==='sticker'?'stickers':section==='background'?'news':'photos')
+  } : undefined
+  return <Dialog wide title="기본 자료함" close={busy?undefined:close} guide={guide}>
     <div className="vr-library">
       <nav aria-label="자료 종류" data-help="library-tabs">
         {categories[initial??'all'].map(key=>{

@@ -263,7 +263,7 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
         <div className="vr-head" data-help="playhead" ref={cursor}/>
       </div>
     </div>
-    {library && <Library project={project} {...library} addScene={addScene??(()=>false)} addLayer={addLayer} close={()=>setLibrary(undefined)}/>}
+    {library && <Library help={practice?undefined:help} project={project} {...library} addScene={addScene??(()=>false)} addLayer={addLayer} close={()=>setLibrary(undefined)}/>}
     {manage && <Dialog title="줄 추가" close={()=>setManage(false)}>
       <p>같은 시간에 두 가지를 넣고 싶을 때 줄을 더해요. 작품 길이는 그대로예요.</p>
       <div className="vr-choices">
