@@ -127,7 +127,7 @@ export function Exporter({project:p,close,help,fix}:Props & {fix:(index:number)=
   return <Dialog title={result?'파일 준비됨':ratio!==undefined?'영상 만드는 중':'영상 저장'}
     close={ratio!==undefined?cancel:close} guide={ratio===undefined?()=>help('save'):undefined}>
     {result ? <>
-      <p><strong>{name}.{format.toLowerCase()}</strong> · {clock(total)} · {(result.size/1e6).toFixed(1)} MB</p>
+      <p><strong>{name}.{format.toLowerCase()}</strong> · {clock(total)} · {result.size<1e6 ? Math.ceil(result.size/1000)+' KB' : (result.size/1e6).toFixed(1)+' MB'}</p>
       {format==='WebM' && <p className="vr-prompt">이 기기에서는 WebM 파일로 만들었어요. 발표할 때 Chrome에서 열어 보세요.</p>}
       {url && <video src={url} controls playsInline aria-label="완성 영상 확인"/>}
       <p>재생해 보고 ‘파일 받기’를 눌러요. 내 파일의 다운로드 폴더에서 파일을 열어 소리와 끝부분도 확인해요.</p>

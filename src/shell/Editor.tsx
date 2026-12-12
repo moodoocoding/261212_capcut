@@ -109,7 +109,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     } catch(err) {notify(message(err))}
   }
   function edit(next:Project) {
-    if (next.scenes.length>limit || duration(next)>maxDuration+.0001) {
+    if (next.scenes.length>limit || duration(next)>maxDuration+1e-6) {
       close()
       notify('한 작품에 20장면, 3분까지 넣을 수 있어요. 다른 장면을 줄여요.')
       return false
@@ -119,7 +119,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     return true
   }
   function update(next:Scene) {
-    if (next.length>maxLength+.0001) return notify('3분을 넘어요. 다른 장면을 줄여요.')
+    if (next.length>maxLength+1e-6) return notify('3분을 넘어요. 다른 장면을 줄여요.')
     change(()=>work.update(next))
   }
   const pick:Pick=(items,errors)=>{

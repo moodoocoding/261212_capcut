@@ -35,8 +35,8 @@ export function PickScenes({pick, close, help, news, slots=limit, seconds=maxDur
       } catch (err) { failed.push(file.name+' · '+message(err)) }
     }
     setLoading('')
+    setIssues(failed)
     if (good.length) pick(good, failed)
-    else setIssues(failed)
   }
   return <Dialog title={replace?'자료 바꾸기':'사진·영상 고르기'} close={loading?undefined:close} guide={()=>help('media')}>
     {loading ? <p role="status">{loading}</p> : <>
