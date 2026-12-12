@@ -6,7 +6,7 @@ import {lessons} from './guideLessons'
 import {practiceProject} from './practiceProject'
 import {schoolOverlay,timelineTask,type Progress,type TrackLesson} from './practiceTimeline'
 import {readAsset} from './media'
-import {Player} from './Player'
+import {Player, type FrameListener} from './Player'
 import {Tools} from './Tools'
 import {Timeline} from './shell/Timeline'
 import {libraryAsset} from './shell/libraryMedia'
@@ -38,7 +38,7 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
   const [notice,notify]=useState('')
   const [run,restart]=useState(0)
   const area=useRef<HTMLDivElement>(null)
-  const head=useRef<((at:number)=>void)|null>(null)
+  const head=useRef<FrameListener>(null)
   const until=useRef<number>(Infinity)
   const watching=useRef(false)
   useEffect(()=>{if(!active) play(false)},[active])
@@ -116,7 +116,7 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
   const scene=scenes[index]
   return <div className={'vg-track-practice'+(timing?' vg-timing':'')} ref={area}>
     <div className="vg-screen"><Player key={run} project={p} playing={playing&&active}
-      notify={notify} onEnd={()=>play(false)} onFrame={t=>head.current?.(t)}
+      notify={notify} onEnd={()=>play(false)} onFrame={(t,origin)=>head.current?.(t,origin)}
       onTime={(i,t)=>{
         const time=sceneStart(p,i)+t
         if(playing && watching.current && time>=8) {

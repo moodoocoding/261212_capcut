@@ -3,7 +3,7 @@ import {useMemo, useEffect, useRef, useState} from 'react'
 import {BookOpen, Captions, CheckCircle2, Download, House, Images, Maximize, Pause, Pencil, Play, Redo2, RotateCcw, Scissors, Tv, Undo2, Volume2} from 'lucide-react'
 import type {Active} from '../App'
 import {duration, limit, maxDuration, newScene, type Caption, type Notify, type Project, type Scene} from '../types'
-import {Player} from '../Player'
+import {Player, type FrameListener} from '../Player'
 import {Tools, addCaption} from '../Tools'
 import {NewsPanel} from '../NewsPanel'
 import {cutError, cutImpact, splitScene, trimScene, type CutRange} from '../edit'
@@ -62,7 +62,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   const wideClose=useRef<HTMLButtonElement>(null)
   const {saved,error,flush,schedule}=useSave(active.project,active.fresh,readOnly)
   const lastFrame=useRef<number|null>(null)
-  const head=useRef<(seconds:number)=>void>(null)
+  const head=useRef<FrameListener>(null)
   const layers=useMemo(()=>sliceLayers(p,sceneStart(p,index),scene.length),[p.layers,scenes,index])
   const total=duration(p)
   const elapsed=scenes.slice(0,index).reduce((sum,s)=>sum+s.length,0)+time
@@ -335,7 +335,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     <main className={'vr-edit'+(wide?' vr-watch':'')}>
       <section className="vr-monitor" data-help="preview" aria-label="미리보기">
         <div className="screen">
-          <Player key={run} project={captionDraft??p} playing={playing} onTime={onTime} onFrame={at=>{lastFrame.current=at;head.current?.(at)}} onEnd={pause} notify={notify}/>
+          <Player key={run} project={captionDraft??p} playing={playing} onTime={onTime} onFrame={(at,origin)=>{lastFrame.current=at;head.current?.(at,origin)}} onEnd={pause} notify={notify}/>
         </div>
         <div className="vr-transport vr-row">
           <button className="primary" data-help="play" aria-label={playing?'멈춤':'전체 재생'} title={playing?'멈춤':'전체 재생'} onClick={()=>playing?pause():play()}>

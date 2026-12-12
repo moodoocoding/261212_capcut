@@ -3,11 +3,13 @@ import { useEffect, useRef } from 'react'
 import { visibleSide, voiceDuration, type Asset, type Layer, type Notify, type Project } from './types'
 import { drawFrame, height, LayerReadError, width } from './render'
 
+export type FrameListener = (seconds: number, origin?: number) => void
+
 type PlayerProps = {
   project: Project
   playing: boolean
   onTime: (index: number, time: number) => void
-  onFrame?: (seconds: number) => void
+  onFrame?: FrameListener
   onReady?: () => void
   onStart?: (main?: HTMLVideoElement, overlay?: HTMLVideoElement) => void
   onEnd: () => void
@@ -173,7 +175,7 @@ export function Player(props: PlayerProps) {
       const draw = (at: number) => {
         drawFrame(ctx, scenes, index, at, main instanceof HTMLAudioElement ? null : main,
           side instanceof HTMLAudioElement ? null : side, !playing, overlays)
-        if (playing) current.current.onFrame?.(base + at)
+        if (playing) current.current.onFrame?.(base + at, origin)
       }
       draw(at)
       if (!playing) {

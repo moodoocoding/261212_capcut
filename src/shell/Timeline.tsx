@@ -3,7 +3,7 @@ import {ArrowLeft, ArrowRight, Blend, ChevronLeft, ChevronRight, Check, CircleHe
 import {duration,voiceDuration,type Project,type Scene,type Notify,type Asset,type Layer} from '../types'
 import {isAudio,placeLayer,sceneStart,sliceLayers} from '../layers'
 import {readAsset,remainingSpace} from '../store'
-import {Player} from '../Player'
+import {Player, type FrameListener} from '../Player'
 import {Dialog, message, type Help} from './common'
 import {bounds, LayerDialog, seconds} from './LayerDialog'
 import {CaptionActions, CaptionLane, type CaptionControls} from './CaptionLane'
@@ -21,7 +21,7 @@ type TimelineProps = {
   project:Project; select:(index:number)=>void; move:(from:number,to:number)=>void;
   add:()=>void; remove:()=>void; transition:(index:number)=>void; help:Help; readOnly:boolean
   playing:boolean; pause:()=>void; notify:Notify; seek:(at:number)=>void
-  head:RefObject<((seconds:number)=>void)|null>
+  head:RefObject<FrameListener|null>
   apply:(layers:Layer[],at:number)=>boolean
   captions?:CaptionControls
   addScene?:(s:Scene)=>boolean
@@ -89,18 +89,37 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
     observer.observe(labels.current!)
     return ()=>{alive.current=false;observer.disconnect()}
   },[])
+  const playbackOrigin=useRef<number>(undefined)
+  const pausedAt=playing?undefined:elapsed
   useLayoutEffect(()=>{
     const root=strip.current!
-    const paint=(at:number)=>{
+    const marker=cursor.current!
+    const end=width-3
+    let motion:Animation|undefined
+    const paint:FrameListener=(at,origin)=>{
+      playbackOrigin.current=origin
       const left=Math.min(width,Math.max(0,at*scale))
-      cursor.current!.style.transform='translateX('+Math.min(width-3,left)+'px)'
-      if (left>root.scrollLeft+viewport-4) root.scrollLeft=left-viewport*.35
-      else if (left<root.scrollLeft) root.scrollLeft=left-viewport*.25
+      const scroll=root.scrollLeft
+      if (left>scroll+viewport-4) root.scrollLeft=left-viewport*.35
+      else if (left<scroll) root.scrollLeft=left-viewport*.25
+      if (origin===undefined) {
+        motion?.cancel()
+        motion=undefined
+        marker.style.transform='translateX('+Math.min(end,left)+'px)'
+      } else if (!motion) {
+        // The document timeline shares performance.now()'s time origin.
+        // Follow the player's clock even while a new clip is decoding.
+        motion=marker.animate([{transform:'translateX(0px)'},{transform:'translateX('+end+'px)'}],
+          {duration:1000*end/scale,fill:'both'})
+        motion.startTime=origin
+      }
     }
     head.current=paint
-    if (!playing) paint(elapsed)
-    return ()=>{head.current=null}
-  },[width,total,elapsed,playing,head,viewport])
+    const origin=playbackOrigin.current
+    if (pausedAt!==undefined) paint(pausedAt)
+    else if (origin!==undefined) paint((performance.now()-origin)/1000,origin)
+    return ()=>{motion?.cancel();head.current=null}
+  },[width,scale,pausedAt,head,viewport])
   function stop() {
     drag.current=undefined
     setOver(undefined)
