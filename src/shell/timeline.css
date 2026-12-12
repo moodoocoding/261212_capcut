@@ -74,6 +74,7 @@
 .vr-edit~.vr-toast{bottom:auto;top:8px}
 .vr-layer-edit{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,1fr);gap:20px}
 .vr-layer-edit .screen{border-radius:13px;margin-bottom:10px}
+.vr-layer-edit .screen [role=alert]{color:white;padding:20px;line-height:1.6;word-break:keep-all}
 .vr-layer-edit p{color:var(--muted);font-size:15px}
 .vr-layer-field{display:grid;grid-template-columns:70px minmax(0,1fr) 61px;align-items:center;gap:9px;font-size:15px}
 .vr-layer-field b{text-align:right;color:var(--blue)}

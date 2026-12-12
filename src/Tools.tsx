@@ -1,7 +1,7 @@
 import { SoundPanel } from './SoundPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlignCenter, Check, ImagePlus, Images, Newspaper, Replace, RotateCcw, Scissors, Type, FileText, Minus, Play, Plus, Trash2 } from 'lucide-react'
-import { maxCaptions, newCaption, type Caption, type Controls, type Scene } from './types'
+import { beforeTime, maxCaptions, newCaption, type Caption, type Controls, type Scene } from './types'
 import { cutError, cutImpact, scriptCaptions, trimScene, type CutRange } from './edit'
 import './tools.css'
 
@@ -110,23 +110,23 @@ function Choices<T extends string>({ title, options, value, select, color }: {
 // A blank draft may contain an unfinished Korean syllable. Reopen it intact.
 export function addCaption(scene: Scene, time: number, notify: Controls['notify']) {
   const { captions, length } = scene
-  if (time >= length) return notify('장면이 끝났어요. 재생 줄에서 글이 나올 곳을 먼저 골라요.')
-  const blank = captions.find(c => !c.text.trim() && c.from <= time && time < c.to)
+  if (!beforeTime(time, length)) return notify('장면이 끝났어요. 재생 줄에서 글이 나올 곳을 먼저 골라요.')
+  const blank = captions.find(c => !c.text.trim() && !beforeTime(time, c.from) && beforeTime(time, c.to))
   if (blank) return blank
   if (captions.length >= maxCaptions) return notify('한 장면에 자막을 1,000개까지 넣을 수 있어요.')
   let from = time
   const sorted = [...captions].sort((a, b) => a.from - b.from)
   for (const c of sorted) {
-    if (c.from > from) break
-    if (c.to > from) {
+    if (beforeTime(from, c.from)) break
+    if (beforeTime(from, c.to)) {
       if (!c.text.trim()) return c
       from = c.to
     }
   }
   // If this scene has no gap left, keep both texts editable at different heights.
-  if (from >= length) from = time
-  else if (from > time) notify('앞 자막이 끝나는 자리부터 넣었어요.')
-  const next = sorted.find(c => c.from > from)
+  if (!beforeTime(from, length)) from = time
+  else if (beforeTime(time, from)) notify('앞 자막이 끝나는 자리부터 넣었어요.')
+  const next = sorted.find(c => beforeTime(from, c.from))
   return newCaption('', Math.min(from + 3, next?.from ?? length), from)
 }
 

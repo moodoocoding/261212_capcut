@@ -145,3 +145,17 @@ test('장면을 옮겨 종과 고정 소리가 겹치면 빈 줄을 미리 안�
   expect(full.canUndo).toBe(false)
   expect(full.project.layers).toEqual([effect,bell,song])
 })
+
+test('앞 장면 길이가 소수여도 다음 장면 첫 순간의 종은 그 장면에 남는다',()=>{
+  const p=race()
+  const [first,second,third]=p.scenes
+  const short={...second,length:2.1}
+  const bell={...p.layers[1],start:6.1}
+  const work=new Session({...p,scenes:[first,short,third],layers:[bell]})
+  work.go(1)
+  work.edit({...work.project,scenes:[first,short,newScene(),third]})
+  expect(work.project.layers).toEqual([{...bell,start:10.1}])
+  work.undo()
+  work.remove()
+  expect(work.project.layers).toEqual([{...bell,start:4}])
+})

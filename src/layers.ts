@@ -1,4 +1,4 @@
-import {duration,limit,uid,visibleSide,type Asset,type Layer,type Project,type Scene} from './types'
+import {beforeTime,duration,limit,uid,visibleSide,type Asset,type Layer,type Project,type Scene} from './types'
 
 export const isAudio=(l:Layer)=>l.media.kind==='audio'
 export const sceneStart=(p:Project,i:number)=>p.scenes.slice(0,i).reduce((a,s)=>a+s.length,0)
@@ -6,7 +6,11 @@ export const sourceTime=(l:Layer,at:number)=>Math.max(0,l.offset+at-l.start)
 export const layerEnd=(l:Layer)=>l.start+l.length
 
 const lanes=[1,2] as const
-const laneOf=(l:Layer)=>l.lane??1
+// Device saves and portable backups can contain values outside the TS type.
+export function laneOf({lane=1}:{lane?:unknown}):1|2 {
+  if (lane!==1 && lane!==2) throw Error('줄 번호를 확인해 주세요. 화면과 소리는 각각 1번과 2번 줄만 쓸 수 있어요.')
+  return lane
+}
 const overlaps=(a:Layer,b:Layer)=>a.start<layerEnd(b)-1e-6 && b.start<layerEnd(a)-1e-6
 
 function available(layers:Layer[],layer:Layer,lane:1|2) {
@@ -144,8 +148,10 @@ export function shorteningNotice(p:Project,change:number|Scene[]) {
       notices.push(index+'번 장면에서 ‘'+(layer.name||name)+'’이 다른 자료와 겹쳐요. '+ +next.start.toFixed(2)+'초에 빈 ‘'+target+'’ 줄로 옮겨요.')
     }
     if (lost<=1e-6) continue
-    if (layer.follow || layer.name) {
-      notices.push((locate(p,layer.start).index+1)+'번 장면 '+ +layer.start.toFixed(2)+'초의 ‘'+(layer.name||name)+'’을 확인해요.')
+    if (typeof change!=='number' || layer.follow || layer.name) {
+      const index=locate(p,layer.start).index+1
+      const track=(isAudio(layer)?'소리 ':'화면 ')+laneOf(layer)
+      notices.push(index+'번 장면, '+track+'에 넣은 ‘'+(layer.name||name)+'’의 시작은 '+ +layer.start.toFixed(2)+'초예요.')
     }
     if (!next) removed.set(name,(removed.get(name)??0)+1)
     else notices.push(name+(isAudio(layer)?'가 ':'이 ')+(lost<.01?'0.01초 미만':+lost.toFixed(2)+'초')+' 짧아져요.')
@@ -181,8 +187,8 @@ export function layerSpans(p:Project,index:number) {
 
 export function locate(p:Project, seconds:number) {
   let index=0
-  while (index < p.scenes.length-1 && seconds>=p.scenes[index].length) {
+  while (index < p.scenes.length-1 && !beforeTime(seconds,p.scenes[index].length)) {
     seconds-=p.scenes[index++].length
   }
-  return {index,time:seconds}
+  return {index,time:beforeTime(0,seconds)?seconds:0}
 }
