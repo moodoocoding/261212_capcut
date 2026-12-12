@@ -2,6 +2,32 @@
 
 화면 그림과 학생 사진은 가상의 예시입니다. 학생이 불러온 작업 파일과 구분됩니다.
 Pretendard Variable의 라이선스는 fonts/license.txt에서 확인할 수 있습니다.
+기본 자료함 v1 · 2026년 12월 12일
+
+제작 및 출처
+우리반 영상실에서 수업용으로 제작한 아래 24개 자료는 앱에 포함해 배포하고,
+작품과 편집용 백업에 담아 옮기고, 완성 영상에 넣어 발표하거나 공개할 수 있습니다.
+이는 사용자가 따로 불러온 파일이나 직접 촬영한 사람의 얼굴과 목소리에는 적용되지 않습니다.
+앱은 선택한 자료의 이름과 자료함 버전을 장면 또는 추가 자료의 출처에 기록합니다.
+
+사진 4개 · 우리반 영상실의 AI 생성 예시 그림, 예제함 원본 a5f4f3f
+학교 전경 (examples/school.webp), 이어달리기 (examples/relay.webp),
+응원단 (examples/cheer.webp), 새싹 관찰 (examples/sprout.webp)
+생성 원본 4컷의 SHA-256은 1e9db8a49245f2eb2b56a01a981210f387ce88b53512db4fdc29f3be14cf4ead입니다.
+
+배경 4개 · 앱에서 직접 그리는 그림
+파란 뉴스룸, 학교 소식, 일기예보 (src/newsRender.ts)
+과학 관찰판 (src/shell/libraryArt.ts)
+
+꾸미기 6개 · 투명한 바탕에 직접 그린 그림과 Pretendard 글자 (src/shell/libraryArt.ts)
+우리 반 뉴스, 최고예요!, 관찰 중, 현장 연결, 화살표, 강조 원
+
+효과음 6개 · 외부 녹음 없이 직접 합성 (src/shell/librarySound.ts)
+시작 종, 톡톡, 성공!, 박수, 종이 넘김, 전환음
+
+배경 음악 4개 · 직접 만든 멜로디와 반주를 기기에서 합성 (src/shell/librarySound.ts)
+신나는 발걸음, 조용한 아침, 뉴스 시작곡, 차분한 설명곡
+
 아래는 배포 프로그램에 포함된 소프트웨어의 고지입니다.
 
 Mediabunny and @mediabunny/aac-encoder
