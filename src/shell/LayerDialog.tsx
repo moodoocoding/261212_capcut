@@ -1,9 +1,9 @@
 import {useState} from 'react'
 import {Check, Pause, Play, Trash2} from 'lucide-react'
 import {duration, type Layer, type Project} from '../types'
-import {isAudio, layerEnd, locate, sceneStart} from '../layers'
+import {checkVideos, isAudio, layerEnd, locate, sceneStart} from '../layers'
 import {Player} from '../Player'
-import {Dialog} from './common'
+import {Dialog, message} from './common'
 
 export function bounds(p:Project, layer:Layer) {
   const others=(p.layers??[]).filter(l=>l.id!==layer.id && isAudio(l)===isAudio(layer) && (l.lane??1)===(layer.lane??1))
@@ -37,6 +37,10 @@ export function LayerDialog({project:p,layer,apply,close}:Props) {
   const audio=isAudio(layer), image=media.kind==='image'
   const layers=p.layers!.map(l=>l.id===draft.id?draft:l)
   const preview={...p,layers,...locate(p,start)}
+  let warning=''
+  if (media.kind==='video' && (start!==layer.start || length!==layer.length)) {
+    try { checkVideos(p,preview) } catch (error) { warning=message(error) }
+  }
   const lane=(audio?'소리 ':'화면 ')+(layer.lane??1)
   const obscured=!audio && layers.some(l=>l!==draft && !isAudio(l) && start<layerEnd(l) && layerEnd(draft)>l.start &&
     (l.position===draft.position || l.size===1 || draft.size===1))
@@ -51,10 +55,13 @@ export function LayerDialog({project:p,layer,apply,close}:Props) {
   return <Dialog wide title={audio?'넣은 소리 편집':'겹친 화면 편집'} close={close}>
     <div className="vr-layer-edit">
       <div>
-        <div className="screen"><Player project={preview} playing={playing} notify={setError}
-          onTime={(i,t)=>{if(sceneStart(p,i)+t>=layerEnd(draft)) setPlaying(false)}} onEnd={()=>setPlaying(false)}/></div>
+        <div className="screen">
+          {warning ? <strong role="alert">{warning}</strong> :
+            <Player project={preview} playing={playing} notify={setError}
+              onTime={(i,t)=>{if(sceneStart(p,i)+t>=layerEnd(draft)) setPlaying(false)}} onEnd={()=>setPlaying(false)}/>}
+        </div>
         <div className="vr-row">
-          <button className="tint" onClick={()=>setPlaying(!playing)}>
+          <button className="tint" disabled={!!warning} onClick={()=>setPlaying(!playing)}>
             {playing?<Pause size={18}/>:<Play size={18}/>}{playing?'멈춤':'함께 재생'}</button>
           <strong>{lane}{layer.name && ' · '+layer.name}</strong>
         </div>
@@ -93,7 +100,7 @@ export function LayerDialog({project:p,layer,apply,close}:Props) {
     <div className="vr-actions">
       <button className="danger" data-help="layer-remove" onClick={()=>finish(layers.filter(l=>l.id!==layer.id))}><Trash2 size={18}/>빼기</button>
       <button className="outline" onClick={close}>취소</button>
-      <button className="primary" data-help="layer-apply" onClick={()=>finish(layers)}><Check size={18}/>적용</button>
+      <button className="primary" data-help="layer-apply" disabled={!!warning} onClick={()=>finish(layers)}><Check size={18}/>적용</button>
     </div>
   </Dialog>
 }
