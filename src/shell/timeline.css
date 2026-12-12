@@ -1,4 +1,4 @@
-.vr-strip{--labels:160px;--tick:48px;--lane:48px;--main:56px;--space:4px;min-width:0}
+.vr-strip{--labels:196px;--tick:48px;--lane:48px;--main:56px;--space:4px;min-width:0}
 .vr-strip .vr-strip-top{gap:6px;margin:0}
 .vr-strip .vr-strip-top>div{gap:3px}
 .vr-strip .vr-strip-top button{display:inline-flex;min-width:48px;min-height:48px;white-space:nowrap}
@@ -7,20 +7,23 @@
 .vr-strip .vr-additions{gap:7px}
 .vr-strip .vr-reorder{order:-1}
 .vr-strip .vr-strip-top>div:first-child{order:-2}
-.vr-strip .vr-jump{color:var(--blue)}
+.vr-strip .vr-jump{line-height:1.2;box-shadow:inset 0 0 0 1px currentColor}
+.vr-strip .vr-jump[data-kind=visual]{background:#f1ebff;color:#6332b4}
+.vr-strip .vr-jump[data-kind=audio]{background:#e2f7f2;color:#06685e}
+.vr-jump small{display:block;font-size:13px;font-weight:550}
 .vr-track-scroll{overflow:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-left:var(--labels)}
 .vr-grid{display:grid;grid-template-rows:var(--tick) var(--lane) var(--main);grid-auto-rows:var(--lane);row-gap:var(--space);
   position:relative;isolation:isolate;user-select:none;-webkit-user-select:none;width:max-content}
 .vr-grid>.vr-label{position:sticky;left:0;z-index:5;padding-right:8px;background:white;display:flex;align-items:stretch}
 .vr-grid>.vr-now{clip-path:inset(0 7px 0 0);color:#c32242;align-items:center;justify-content:center;font-size:16px}
 .vr-grid>.vr-label:not(.vr-caption-label) button{min-height:48px;font-size:15px;gap:4px;line-height:1.2}
-.vr-label:not(.vr-caption-label) button:first-child{flex:1;border-radius:10px 0 0 10px}
-.vr-label:not(.vr-caption-label) button+button{border-radius:0 10px 10px 0;position:relative}
-.vr-label:not(.vr-caption-label) button+button::before{content:'';position:absolute;left:0;top:20%;bottom:20%;border-left:1px solid currentColor;opacity:.2}
-.vr-label small{display:block;font-weight:550;font-size:12px;margin-top:2px}
-.vr-scene-label button{background:#e9efff;color:#234bc8}
-.vr-visual-label button{background:#f1ebff;color:#6332b4}
-.vr-audio-label button{background:#e2f7f2;color:#06685e}
+.vr-label:not(.vr-caption-label) button{background:var(--row-bg);color:var(--row-color);border-radius:10px;flex:1}
+.vr-label:not(.vr-caption-label) button+button{flex:0 0 72px;margin-left:4px}
+.vr-label[data-track]>strong{width:56px;padding-inline:3px;align-self:center;color:var(--row-color);font-size:15px;line-height:1.2;text-align:center}
+.vr-label small{display:block;font-weight:550;font-size:13px;margin-top:2px}
+.vr-scene-label{--row-bg:#e9efff;--row-color:#234bc8}
+.vr-visual-label{--row-bg:#f1ebff;--row-color:#6332b4}
+.vr-audio-label{--row-bg:#e2f7f2;--row-color:#06685e}
 .vr-grid>.vr-ruler,.vr-grid>.vr-caption-box,.vr-grid>.vr-story{position:sticky;z-index:2;background-color:white;box-shadow:0 var(--space) white}
 .vr-grid>.vr-caption-box{display:grid;min-width:0}
 .vr-grid>.vr-now,.vr-grid>.vr-ruler{top:0}
@@ -99,7 +102,7 @@
   .vr-edit:not(.vr-watch):has(.vr-strip){--reserve:457px}
 }
 @media(max-width:1120px){
-  .vr-strip .vr-strip-top span{display:none}
+  .vr-strip .vr-strip-top>div:first-child span{display:none}
   .vr-strip .vr-strip-top button{padding-inline:6px}
 }
 @media(max-width:970px){
@@ -113,7 +116,9 @@
   .vr-strip .vr-additions{margin-left:auto}
 }
 @media(max-width:740px){
-  .vr-strip{--labels:122px}
+  .vr-strip{--labels:164px}
+  .vr-label[data-track]>strong{width:44px;font-size:13px}
+  .vr-label:not(.vr-caption-label) button+button{flex-basis:58px}
   .vr-layer-edit{grid-template-columns:1fr;gap:0}
   .vr-layer-edit .screen{width:min(100%,380px);margin-inline:auto}
   .vr-grid>.vr-label:not(.vr-caption-label) button{font-size:13px}
@@ -122,7 +127,7 @@
   .vr-strip .vr-strip-top button{padding-inline:3px}
 }
 .vg-panel .vr-strip{width:100%;padding:0}
-.vg-panel .vr-strip .vr-strip-top>div:last-child,.vg-panel .vr-strip .vr-strip-top span{display:none}
+.vg-panel .vr-strip .vr-strip-top>div:last-child,.vg-panel .vr-strip .vr-strip-top>div:first-child span{display:none}
 .vr-layer-option{min-height:48px;cursor:pointer}
 .vr-layer-option+small{color:var(--muted);font-size:14px}
 .vr-layer-edit details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;color:var(--blue)}

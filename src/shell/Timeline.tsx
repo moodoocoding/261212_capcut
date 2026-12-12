@@ -1,5 +1,5 @@
 import {Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject} from 'react'
-import {ArrowLeft, ArrowRight, Blend, ChevronLeft, ChevronRight, Check, CircleHelp, Mic, Music, LibraryBig, Layers, Play, Plus, Trash2, ZoomIn, ZoomOut} from 'lucide-react'
+import {ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Blend, ChevronLeft, ChevronRight, Check, CircleHelp, Mic, Music, LibraryBig, Layers, Play, Plus, Trash2, ZoomIn, ZoomOut} from 'lucide-react'
 import {duration,voiceDuration,type Project,type Scene,type Notify,type Asset,type Layer} from '../types'
 import {isAudio,placeLayer,sceneStart,sliceLayers} from '../layers'
 import {readAsset,remainingSpace} from '../store'
@@ -41,12 +41,14 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
   const [deleting,setDeleting]=useState<Track>()
   const [library,setLibrary]=useState<{initial?:TrackKind|'scene';lane?:1|2}>()
   const [reveal,setReveal]=useState<Track>()
-  const [hiddenRow,setHiddenRow]=useState<Track>()
+  const [hiddenRows,setHiddenRows]=useState(0)
   const shown=(kind:TrackKind)=>extra.includes(kind)||layers.some(l=>belongsTo(l,{kind,lane:2}))
   const rows:Track[]=[]
   if(shown('visual')) rows.push({kind:'visual',lane:2})
   rows.push({kind:'visual',lane:1},{kind:'audio',lane:1})
   if(shown('audio')) rows.push({kind:'audio',lane:2})
+  const hiddenRow=hiddenRows>0?rows.at(-1):hiddenRows<0?rows[0]:undefined
+  const direction=(hiddenRows>0?'아래 ':'위 ')+Math.abs(hiddenRows)+'줄'
   const cursor=useRef<HTMLDivElement>(null)
   const video=useRef<HTMLInputElement>(null)
   const audio=useRef<HTMLInputElement>(null)
@@ -67,8 +69,12 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
   function checkScroll() {
     const el=strip.current!
     const bottom=el.scrollHeight-el.scrollTop-el.clientHeight
-    const hidden=bottom>1?rows.at(-1):el.scrollTop>1?rows[0]:undefined
-    setHiddenRow(prev=>prev?.kind===hidden?.kind && prev?.lane===hidden?.lane?prev:hidden)
+    const distance=Math.max(bottom,el.scrollTop)
+    if(distance<=1) return setHiddenRows(0)
+    // Only the extra tracks scroll behind the pinned ruler, captions and scenes.
+    const [first,second]=el.querySelectorAll<HTMLElement>('[data-track]')
+    const count=Math.ceil((distance-1)/(second.offsetTop-first.offsetTop))
+    setHiddenRows(bottom>=el.scrollTop?count:-count)
   }
   useLayoutEffect(()=>{
     const root=strip.current!
@@ -184,7 +190,11 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
         {width>viewport+1 && <button aria-label="뒤 시간 보기" onClick={()=>scroll(1)}><ChevronRight size={20}/></button>}
       </div>
       <div className="vr-row vr-additions">
-        {hiddenRow && <button className="outline vr-jump" onClick={()=>setReveal(hiddenRow)}>{trackName(hiddenRow)} 보기</button>}
+        {hiddenRow && <button className="vr-jump" data-help="show-track" data-kind={hiddenRow.kind}
+          aria-label={trackName(hiddenRow)+' 보기'} aria-description={direction+'이 가려져 있어요.'} onClick={()=>setReveal(hiddenRow)}>
+          {hiddenRows>0?<ArrowDown size={19}/>:<ArrowUp size={19}/>}
+          <span><small>{direction}</small>{trackName(hiddenRow)} 보기</span>
+        </button>}
         {!readOnly && <>
           <button className="tint" data-help="library" onClick={()=>browse()}><LibraryBig size={19}/>기본 자료함</button>
           <button className="primary" data-help="add-lane" onClick={()=>{pause();setManage(true)}}><Plus size={19}/>줄 추가</button>
@@ -221,9 +231,9 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
         <div className="vr-caption-box"><CaptionLane project={project} viewport={viewport} captions={captions} readOnly={readOnly} scale={scale} pause={pause} zoomTo={zoomTo}/></div>
         <div className="vr-label vr-scene-label">
           <button data-help="add" disabled={readOnly} aria-label={'장면 추가 · 지금 보는 '+(index+1)+'번 뒤'} onClick={add}>
-            <span>장면 추가<small>{index+1}번 뒤에 이어 붙이기</small></span>
+            <span>장면 추가<small>{index+1}번 뒤에</small></span>
           </button>
-          <button disabled={readOnly||!addScene} aria-label="장면 기본 자료함" onClick={()=>browse('scene')}><Plus size={20}/></button>
+          <button data-help="scene-library" disabled={readOnly||!addScene} aria-label="장면 기본 자료함" onClick={()=>browse('scene')}>기본 자료</button>
         </div>
         <div className="vr-story">
             {scenes.map((s,i)=>
@@ -265,12 +275,14 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
           const action=sound?'소리 넣기':'화면 겹치기'
           return <Fragment key={title}>
             <div className={'vr-label '+(sound?'vr-audio-label':'vr-visual-label')} data-track={title}>
+              <strong>{shown(kind)?title:action}</strong>
               <button data-help={(sound?'add-audio':'add-overlay')+(lane===2?'-2':'')} disabled={readOnly||loading}
                 aria-label={title+' · '+(sound?action:'화면 겹치기, 영상 겹치기')+' · 내 파일'} onClick={()=>choose(row)}>
-                <span>{shown(kind)?title:action}<small>내 파일</small></span>
+                내 파일
               </button>
-              <button disabled={readOnly||loading} aria-label={title+' 기본 자료함'} title={title+' 기본 자료함'}
-                onClick={()=>browse(kind,lane)}><Plus size={20}/></button>
+              <button data-help={(sound?'audio-library':'overlay-library')+(lane===2?'-2':'')}
+                disabled={readOnly||loading} aria-label={title+' 기본 자료함'} title={title+' 기본 자료함'}
+                onClick={()=>browse(kind,lane)}>기본 자료</button>
             </div>
             <div className={'vr-lane '+(sound?'vr-music':'vr-pip')} role="group" aria-label={title}>
               {!clips.length && <span>{loading?'자료를 읽고 있어요…':sound?'음악이나 효과음을 넣어요':'다른 영상이나 사진을 위에 띄워요'}</span>}
@@ -306,7 +318,7 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
           </div>
         })}
       </div>
-      <p className="vr-note">줄 이름을 누르면 내 파일을, +를 누르면 기본 자료함을 열어요.</p>
+      <p className="vr-note">넣을 줄에서 ‘내 파일’이나 ‘기본 자료’를 눌러요.</p>
     </Dialog>}
     {deleting && <Dialog title={trackName(deleting)+' 줄을 지울까요?'} close={()=>setDeleting(undefined)}>
       <p>이 줄에 있는 자료 {layers.filter(l=>belongsTo(l,deleting)).length}개도 함께 지워져요. 되돌리기로 복구할 수 있어요.</p>

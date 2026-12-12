@@ -32,10 +32,14 @@
   .vr-library nav button {padding:0 10px}
 }
 @media(max-width:570px) {
-  .vr-library {gap:12px}
+  /* Keep the selected destination and insert button in view as the list scrolls. */
+  .vr-dialog[open]:has(>.vr-library),.vr-library {display:flex;flex-direction:column}
+  .vr-library {min-height:0;gap:12px}
+  .vr-library>:not(.vr-materials) {flex:none}
   .vr-library nav button {font-size:15px;padding:0 8px}
   .vr-library nav button svg {display:none}
-  .vr-materials {gap:9px}
+  .vr-materials {gap:9px;min-height:120px;overflow:auto;padding:5px;margin:-5px}
+  .vr-materials:is(.sticker,.fx) .vr-library-thumb {height:clamp(72px,10dvh,100px)}
   .vr-materials .vr-material-pick {padding:4px 4px 0;font-size:15px}
   .vr-materials .vr-material-pick>span:last-child {padding:0 3px}
   .vr-materials small {font-size:13px}
