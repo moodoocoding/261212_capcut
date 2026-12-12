@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState, type ReactNode} from 'react'
+import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 import {BookOpen, X} from 'lucide-react'
 import type {Topic} from '../types'
 
@@ -13,7 +13,8 @@ type DialogProps = {
 }
 export function Dialog({title, close, children, wide, guide}:DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  // Close before React removes the element so the browser restores the opener’s focus.
+  useLayoutEffect(() => {
     const el=dialog.current!
     el.showModal()
     return () => el.close()

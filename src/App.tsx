@@ -17,6 +17,7 @@ export function App() {
   }, [notice])
   function home() {
     active?.release?.()
+    setNotice(undefined)
     setActive(undefined)
     window.scrollTo(0,0)
   }
