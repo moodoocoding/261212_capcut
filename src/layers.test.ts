@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest'
 import {newProject,newScene,uid,type Asset,type Layer} from './types'
-import {makeLayer,layerSpans,sliceLayers,sourceTime,shorteningNotice} from './layers'
+import {placeLayer,makeLayer,layerSpans,sliceLayers,sourceTime,shorteningNotice} from './layers'
 import {Session} from './shell/session'
 import {separate} from './projectFiles'
 
@@ -44,4 +44,34 @@ it('구간이 줄어드는 자료와 통째로 빠지는 자료를 구분한다'
   expect(shorteningNotice(p,3)).toBe('소리 1개가 빠져요. 겹친 영상이 4초 짧아져요.')
   expect(shorteningNotice(p,2)).toBe('겹친 영상 1개, 소리 1개가 빠져요.')
   expect(p.layers.map(l=>l.length)).toEqual([5,2])
+})
+
+it('종을 넣을 때 구간 전체가 빈 소리 줄을 찾고 고른 줄은 바꾸지 않는다',()=>{
+  const p=project()
+  const bell=p.layers[1].media
+  const ring=placeLayer(p,bell,2,{name:'시작 종',follow:true,volume:.6})
+  expect(ring).toMatchObject({lane:2,start:2,length:2,name:'시작 종',follow:true,volume:.6})
+  expect(()=>placeLayer(p,bell,2,{lane:1})).toThrow('빈')
+  expect(()=>placeLayer({...p,layers:[...p.layers,ring]},bell,3)).toThrow('빈')
+  expect(placeLayer(p,bell,7)).toMatchObject({lane:1,start:7,length:1})
+  expect(p.layers).toHaveLength(2)
+})
+it('장면 경계를 넘어간 두 화면과 두 소리를 저장하고, 줄 번호 순서로 재생한다',()=>{
+  const p=project()
+  const sticker=placeLayer(p,{...p.layers[0].media,id:uid(),kind:'image'},3,{sticker:true})
+  const bell=placeLayer(p,p.layers[1].media,3.5)
+  const work=new Session(p)
+  work.edit({...p,layers:[bell,sticker,...p.layers]})
+  const span=layerSpans(work.project,1)[0]
+  expect(span.to).toBe(1)
+  expect(span.overlays).toEqual([p.layers[0],sticker])
+  expect(span.sounds).toEqual([p.layers[1],bell])
+  expect(separate(work.project).assets.size).toBe(3)
+})
+it('동시에 보이는 두 자료는 처음부터 서로 다른 구석에 놓인다',()=>{
+  const p=project(), picture={...p.layers[0].media,kind:'image' as const}
+  expect(placeLayer(p,picture,3).position).toBe('tl')
+  const title=placeLayer({...p,layers:[]},picture,0,{name:'우리 반 뉴스'})
+  expect(title.position).toBe('tl')
+  expect(placeLayer({...p,layers:[title]},picture,1,{name:'최고예요!'}).position).toBe('tr')
 })

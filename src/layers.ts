@@ -1,13 +1,38 @@
-import {duration,limit,uid,type Asset,type Layer,type Project} from './types'
+import {duration,limit,uid,type Asset,type Layer,type Project,type Scene} from './types'
 
 export const isAudio=(l:Layer)=>l.media.kind==='audio'
 export const sceneStart=(p:Project,i:number)=>p.scenes.slice(0,i).reduce((a,s)=>a+s.length,0)
 export const sourceTime=(l:Layer,at:number)=>Math.max(0,l.offset+at-l.start)
 export const layerEnd=(l:Layer)=>l.start+l.length
 
+const lanes=[1,2] as const
+const laneOf=(l:Layer)=>l.lane??1
+const overlaps=(a:Layer,b:Layer)=>a.start<layerEnd(b)-1e-6 && b.start<layerEnd(a)-1e-6
+
+function available(layers:Layer[],layer:Layer,lane:1|2) {
+  const track=layers.filter(l=>isAudio(l)===isAudio(layer) && laneOf(l)===lane)
+  return track.length<limit && !track.some(l=>overlaps(l,layer))
+}
+
+type LayerOptions=Partial<Pick<Layer,'lane'|'follow'|'name'|'sticker'|'volume'|'credit'>>
+
+// Only the end of the project can shorten a new clip, never a neighbour.
+export function placeLayer(p:Project,media:Asset,start:number,options:LayerOptions={}):Layer {
+  const layer=makeLayer({...p,layers:[]},media,start)
+  if (!isAudio(layer)) {
+    const corners:Layer['position'][]=options.name?['tl','tr','br','bl']:['tr','tl','br','bl']
+    const active=(p.layers??[]).filter(l=>!isAudio(l) && overlaps(l,layer))
+    layer.position=corners.find(c=>!active.some(l=>l.position===c))??corners[0]
+  }
+  for (const lane of options.lane?[options.lane]:lanes) {
+    if (available(p.layers??[],layer,lane)) return {...layer,...options,lane}
+  }
+  throw Error('자료가 들어갈 자리가 없어요. 빨간 막대를 빈 곳으로 옮겨요.')
+}
+
 export function validateLayers(p:Project) {
-  for (const audio of [true,false]) {
-    const track=(p.layers??[]).filter(l=>isAudio(l)===audio).sort((a,b)=>a.start-b.start)
+  for (const audio of [true,false]) for (const lane of lanes) {
+    const track=(p.layers??[]).filter(l=>isAudio(l)===audio && laneOf(l)===lane).sort((a,b)=>a.start-b.start)
     if(track.length>limit) throw Error('한 줄에 20개까지 넣을 수 있어요.')
     let end=0
     for(const l of track) {
@@ -31,14 +56,68 @@ export function makeLayer(p:Project,media:Asset,start:number):Layer {
   return {id:uid(),media,start,length,offset:0,volume:audio ? .45 : 0,size:.35,position:'tr'}
 }
 
-export function shorteningNotice(p:Project,end:number) {
+// A followed clip belongs to the scene containing its first frame, even after
+// a cut. Recompute this anchor from the old clock before changing the scenes.
+export function fitLayers(p:Project, scenes:Scene[]) {
+  const next={...p,scenes}, end=duration(next)
+  const moved=new Set<string>()
+  const fitted=(p.layers??[]).flatMap(layer=>{
+    let {start,length,offset}=layer
+    if (layer.follow) {
+      const {index,time}=locate(p,start)
+      const scene=p.scenes[index]
+      const i=scenes.findIndex(s=>s.id===scene.id)
+      if (i<0) return []
+      const updated=scenes[i]
+      let local=time
+      // Splitting leaves the project clock intact. During a trim, retain only
+      // the part of the source still heard or seen in the kept interval.
+      if (scenes.length===p.scenes.length && updated.length<scene.length) {
+        const from=updated.media===scene.media ? updated.offset-scene.offset : 0
+        local-=from
+        if (local>=updated.length-1e-6) return []
+        if (from+updated.length<scene.length-1e-6) length=Math.min(length,updated.length-local)
+        if (local<0) {
+          offset-=local
+          length+=local
+          local=0
+        }
+      }
+      start=sceneStart(next,i)+local
+      if (Math.abs(start-layer.start)>1e-6) moved.add(layer.id)
+    }
+    length=Math.min(length,end-start)
+    return length>1e-6 ? [{...layer,start,length,offset}] : []
+  })
+  // Reserve stationary clips first. If both lanes are taken, validation will
+  // reject the edit without changing the original project or its undo history.
+  const placed=fitted.filter(l=>!moved.has(l.id))
+  for (const l of fitted.filter(l=>moved.has(l.id)).sort((a,b)=>a.start-b.start)) {
+    const other=laneOf(l)===1?2:1
+    if (!available(placed,l,laneOf(l)) && available(placed,l,other)) l.lane=other
+    placed.push(l)
+  }
+  return fitted
+}
+
+export function shorteningNotice(p:Project,change:number|Scene[]) {
+  const fitted=typeof change==='number' ? sliceLayers(p,0,change) : fitLayers(p,change)
   const removed=new Map<string,number>()
   const notices:string[]=[]
   for (const layer of p.layers??[]) {
-    const lost=layerEnd(layer)-end
-    if (lost<=1e-6) continue
+    const next=fitted.find(l=>l.id===layer.id)
+    const lost=layer.length-(next?.length??0)
     const name=isAudio(layer)?'소리':layer.media.kind==='image'?'겹친 사진':'겹친 영상'
-    if (end-layer.start<1e-6) removed.set(name,(removed.get(name)??0)+1)
+    if (next && laneOf(next)!==laneOf(layer) && typeof change!=='number') {
+      const index=locate({...p,scenes:change},next.start).index+1
+      const target=(isAudio(next)?'소리 ':'화면 ')+laneOf(next)
+      notices.push(index+'번 장면에서 ‘'+(layer.name||name)+'’이 다른 자료와 겹쳐요. '+ +next.start.toFixed(2)+'초에 빈 ‘'+target+'’ 줄로 옮겨요.')
+    }
+    if (lost<=1e-6) continue
+    if (layer.follow || layer.name) {
+      notices.push((locate(p,layer.start).index+1)+'번 장면 '+ +layer.start.toFixed(2)+'초의 ‘'+(layer.name||name)+'’을 확인해요.')
+    }
+    if (!next) removed.set(name,(removed.get(name)??0)+1)
     else notices.push(name+(isAudio(layer)?'가 ':'이 ')+(lost<.01?'0.01초 미만':+lost.toFixed(2)+'초')+' 짧아져요.')
   }
   if (removed.size) notices.unshift([...removed].map(([name,n])=>name+' '+n+'개').join(', ')+'가 빠져요.')
@@ -64,7 +143,9 @@ export function layerSpans(p:Project,index:number) {
   return points.slice(1).map((to,i)=>{
     const from=points[i], at=base+(from+to)/2
     const active=clips.filter(l=>l.start<=at && layerEnd(l)>at)
-    return {from,to,overlay:active.find(l=>!isAudio(l)),sound:active.find(isAudio)}
+    active.sort((a,b)=>laneOf(a)-laneOf(b))
+    const overlays=active.filter(l=>!isAudio(l)), sounds=active.filter(isAudio)
+    return {from,to,overlays,sounds,overlay:overlays[0],sound:sounds[0]}
   })
 }
 
