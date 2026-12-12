@@ -15,7 +15,7 @@ if(!['127.0.0.1','localhost'].includes(new URL(base).hostname)) throw Error('Use
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'})
 try {
   await mkdir(output,{recursive:true})
-  for (const portrait of [false,true]) await capture(portrait)
+  await Promise.all([capture(false),capture(true)])
   await writeFile(output+'/index.json',JSON.stringify({
     appVersion:info.version,capturedAt:new Date().toISOString(),browser:browser.version(),entries,
   },null,2)+'\n')
@@ -84,14 +84,23 @@ async function capture(portrait){
   await click('free')
   await shot('start',2,button('사진·영상 고르기'))
   await file('practice.mp4')
-  await shot('start',3,'play')
-  await click('cut')
   const seek=page.locator('input[type=range]:visible').first()
   const position=seconds=>seek.evaluate((slider,time)=>{
     const value=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')
     value.set.call(slider,String(time))
     slider.dispatchEvent(new Event('input',{bubbles:true}))
   },seconds)
+  async function ready(){
+    // A newly imported MP4 may still be waiting for its first decoded frame.
+    await position(2.1)
+    await page.waitForFunction(()=>{
+      const canvas=document.querySelector('[data-help=preview] canvas')
+      return canvas?.getContext('2d').getImageData(640,360,1,1).data[3]===255
+    })
+  }
+  await ready()
+  await shot('start',3,'play')
+  await click('cut')
   await position(2)
   await shot('cut',1,seek)
   await shot('cut',2,'cut-from')
@@ -100,6 +109,7 @@ async function capture(portrait){
   await click('cut-apply')
   await shot('cut',4,'play')
   await position(3)
+  await page.locator('.vr-toast').waitFor({state:'detached'})
   await shot('split',1,'split')
   await click('split')
   await item('scene',1).click()
@@ -107,6 +117,7 @@ async function capture(portrait){
   await click('remove')
   await shot('split',3,'undo')
   await click('undo')
+  await page.locator('.vr-toast').waitFor({state:'detached'})
   await shot('media',1,'add')
   await click('add')
   await shot('media',2,button('사진·영상 고르기'))
@@ -137,6 +148,7 @@ async function capture(portrait){
   await shot('transition',3,button('적용'))
   await press('적용')
   await click('media')
+  await page.locator('.vr-toast').waitFor({state:'detached'})
   await shot('title',1,button('글 화면 추가'))
   await press('글 화면 추가')
   await page.getByLabel('글 화면 내용').fill('우리 반 가을 운동회')
@@ -146,6 +158,8 @@ async function capture(portrait){
   await home()
   await click('free')
   await file('practice.mp4')
+  await ready()
+  await page.locator('.vr-toast').waitFor({state:'detached'})
   await shot('sound',1,'sound')
   await click('sound')
   await shot('sound',2,'voice')
@@ -154,6 +168,7 @@ async function capture(portrait){
   await click('fullscreen')
   await click('play')
   await shot('play',2,'play')
+  await click('play')
   await shot('play',3,button('여기 고치기'))
   await press('여기 고치기')
   await shot('save',1,'save')

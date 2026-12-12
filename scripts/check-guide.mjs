@@ -4,7 +4,18 @@ import {chromium, expect} from '@playwright/test'
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
 try {
   const page = await browser.newPage({viewport:{width:1280,height:800}})
-  page.setDefaultTimeout(3000)
+  page.setDefaultTimeout(6000)
+  const unwanted=[]
+  page.on('filechooser',()=>unwanted.push('filechooser'))
+  page.on('download',()=>unwanted.push('download'))
+  page.on('pageerror',error=>unwanted.push(error.message))
+  await page.addInitScript(()=>{
+    window.permissionCalls=0
+    navigator.mediaDevices.getUserMedia=async()=>{
+      window.permissionCalls++
+      throw new Error('The guide must never ask for camera or microphone permission.')
+    }
+  })
   await page.goto(process.argv[2] || 'http://localhost:4173/')
   await page.locator('[data-help="help"]').first().click()
   const guide = page.getByRole('dialog',{name:/따라 하기/})
@@ -13,6 +24,10 @@ try {
   await expect(button(/직접 해 보기/)).toBeVisible()
   await button(/다음/).click()
   await expect(guide.getByText(/화면 보기.*2/)).toBeVisible()
+  const photo=button(/사진 확대/).locator('img')
+  await expect.poll(()=>photo.evaluate(img=>img.naturalWidth)).toEqual(1280)
+  await page.setViewportSize({width:800,height:1280})
+  await expect.poll(()=>photo.evaluate(img=>img.naturalWidth)).toEqual(800)
   await button(/사진 확대/).click()
   await page.keyboard.press('Escape')
   await expect(guide.getByText(/화면 보기.*2/)).toBeVisible()
@@ -25,6 +40,7 @@ try {
   await caption.fill('마지막까지 힘내!')
   await button(/^화면 보기$/).click()
   await button(/연습으로/).click()
+  await page.setViewportSize({width:1280,height:800})
   await expect(caption).toHaveValue('마지막까지 힘내!')
   await expect(guide.getByText(/연습 성공/)).toBeVisible()
   await button(/다시 연습/).click()
@@ -92,6 +108,8 @@ try {
   await guide.getByLabel('뉴스 제목').fill('운동장 소식')
   await passed()
   await practice(/뉴스 촬영/)
+  await button(/스튜디오에서 찍기/).click()
+  await page.getByRole('dialog',{name:'스튜디오에서 찍기'}).getByRole('button',{name:'닫기'}).click()
   await button(/내 영상 넣기/).click()
   await passed()
   await practice(/작업 저장/)
@@ -118,6 +136,24 @@ try {
   await passed()
   await button(/내 작품으로/).click()
   await expect(guide).not.toBeVisible()
+  await page.getByRole('button',{name:/우리 반 가을 운동회/}).click()
+  const original = page.getByLabel('자막 내용',{exact:true})
+  const before = await original.inputValue()
+  await original.fill('원래 작품에 쓰던 한글')
+  const seek = page.getByLabel('전체 재생 위치')
+  await seek.press('ArrowRight')
+  const previous = await seek.inputValue()
+  await page.getByRole('button',{name:'따라 하기',exact:true}).click()
+  await button(/직접 해 보기/).click()
+  await button(/^자막 넣기$/).click()
+  await caption.fill('연습용입니다')
+  await button(/내 작품으로/).click()
+  await expect(original).toHaveValue('원래 작품에 쓰던 한글')
+  await expect(seek).toHaveValue(previous)
+  await page.getByRole('button',{name:'되돌리기',exact:true}).click()
+  await expect(original).toHaveValue(before)
+  expect(await page.evaluate(()=>window.permissionCalls)).toBe(0)
+  expect(unwanted).toEqual([])
 } finally {
   await browser.close()
 }
