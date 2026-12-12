@@ -23,6 +23,8 @@ function Lesson({id, list, close}:{id:LessonId;list:()=>void;close:()=>void}) {
   const [attempt,restart] = useState(0)
   const [photo,show] = useState(0)
   const [zoom,enlarge] = useState(false)
+  // The video export control itself occupies the upper-right corner.
+  const iconStyle = id==='save' && photo===0 ? {left:8,right:'auto'} : undefined
   const picture = <picture>
     <source media="(orientation:portrait)" srcSet={`/guide/${id}-${photo+1}-p.jpg`}/>
     <img src={`/guide/${id}-${photo+1}.jpg`} alt={`${photo+1}번 표시 · ${steps[photo]}`}/>
@@ -33,7 +35,7 @@ function Lesson({id, list, close}:{id:LessonId;list:()=>void;close:()=>void}) {
       <button aria-label="따라 하기 닫기" onClick={close}><X/></button>
     </header>
     <div className="vg-layout" hidden={practice}>
-      <button className="vg-photo" aria-label="사진 확대" onClick={()=>enlarge(true)}>{picture}<ZoomIn/></button>
+      <button className="vg-photo" aria-label="사진 확대" onClick={()=>enlarge(true)}>{picture}<ZoomIn style={iconStyle}/></button>
       <div className="vg-instructions">
         <section aria-live="polite"><strong>화면 보기　{photo+1} / {steps.length}</strong>
           <h3>{steps[photo]}</h3></section>
@@ -53,7 +55,7 @@ function Lesson({id, list, close}:{id:LessonId;list:()=>void;close:()=>void}) {
         retry={()=>restart(attempt+1)} review={step=>{show(step);setPractice(false)}}/>
     </div>}
     {zoom && <Dialog title="화면 사진 확대" onClose={()=>enlarge(false)}>
-      <button className="vg-zoom" aria-label="확대 사진 닫기" onClick={()=>enlarge(false)}>{picture}<X/></button>
+      <button className="vg-zoom" aria-label="확대 사진 닫기" onClick={()=>enlarge(false)}>{picture}<X style={iconStyle}/></button>
     </Dialog>}
   </>
 }
