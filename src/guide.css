@@ -3,6 +3,21 @@
 .vr-guide>header{display:flex;align-items:center;gap:9px;background:white;position:sticky;top:0;z-index:2;padding:18px 0 13px}
 .vr-guide h2{font-size:clamp(19px,2.4vw,24px);flex:1}
 .vr-guide>header button:last-child{background:#f3f6fc}
+.vr-guide[open]:has(>.vg-groups){display:flex;flex-direction:column;padding-bottom:10px}
+.vg-recent{padding-inline:12px;color:var(--muted)}
+.vg-recent strong{color:var(--blue)}
+@media(max-width:580px){
+  .vg-index{flex-wrap:wrap}
+  .vg-recent{order:1;flex-basis:100%;border:1px solid var(--line)}
+}
+.vg-jump{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.vg-jump button{padding:0 4px}
+.vg-groups{overflow:auto;overscroll-behavior:contain;padding:6px;margin:0 -6px;scroll-padding:6px}
+.vg-groups h3{padding-block:14px 10px;font-size:19px}
+.vg-groups section+section{margin-top:9px}
+@media(max-width:460px){
+  .vg-jump{grid-template-columns:repeat(2,1fr)}
+}
 .vg-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,253px),1fr));gap:10px}
 .vg-list button{justify-content:start;gap:14px;padding:16px;text-align:left;font-size:18px}
 .vg-list button>svg{color:var(--blue)}

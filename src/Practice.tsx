@@ -123,8 +123,8 @@ function Exercise({id,active,data,close,retry,review}:SceneProps & {data:Samples
       split={split} add={explain} replace={explain} remove={explain} addNews={explain}
       addTitle={()=>p.scenes.length===1?change({...p,scenes:[first,newScene()],index:1,time:0}):explain()}/>
   }
-  function action(label:string, doIt:()=>void, style='primary'){
-    return <button className={style} onClick={doIt}>{label}</button>
+  function action(label:string, doIt:()=>void, style='primary', target?:string){
+    return <button data-help={target} className={style} onClick={doIt}>{label}</button>
   }
   function task(step:number,goal:string,body:React.ReactNode,target='',success=false){
     return {step,goal,body,target,success}
@@ -230,7 +230,7 @@ function Exercise({id,active,data,close,retry,review}:SceneProps & {data:Samples
       case 'cleanup': {
         const copy='운동장 소식 사본'
         if(stage===1) return task(1,'지울 이름이 ‘운동장 소식 사본’인지 확인해요.',<>
-          <p>‘{copy}’을 지울까요? 갤러리 원본은 남아요.</p>
+          <p>‘{copy}’을 지울까요? 지우면 되돌릴 수 없어요. 갤러리 원본은 남아요.</p>
           {action('취소',()=>advance(0),'outline')}
           {action('작품 지우기',()=>{setCopies(copies.filter(c=>c!==copy));advance(2)},'danger')}
         </>)
@@ -247,25 +247,41 @@ function Exercise({id,active,data,close,retry,review}:SceneProps & {data:Samples
       }
       case 'backup': case 'resume': {
         const backup=id==='backup'
-        if(!saved) return task(1,backup?'예제 작품의 편집용 백업을 만들어요.':'다음 시간에 찾을 별칭을 쓰고 작업을 저장해요.',<>
-          {!backup&&<label>작품 별칭<input maxLength={24} value={name} onChange={e=>rename(e.target.value)}/></label>}
-          {action(backup?'편집용 백업':'적용하고 저장',()=>{
-            if(!backup&&!name.trim()) return notify('작품 별칭을 먼저 써요.')
-            save({...p,name:name.trim()||'운동장 소식'})
-            notify('연습 자료함에 저장했어요.')
-          })}
-        </>)
-        if(!stage) return task(backup?2:4,'연습 자료함에서 저장한 작품을 열어요.',
-          action(saved.name+(backup?' · 백업 불러오기':' · 이어서 만들기'),()=>{
-            change({...saved,id:backup?uid():saved.id});advance(1)
+        if(backup) {
+          if(stage===0) return task(0,'다른 기기에서도 고칠 파일을 만들어 봐요.',
+            action('저장하고 나가기',()=>advance(1)))
+          if(stage===1) return task(1,'원본과 편집 내용을 한 파일에 담아요.',
+            action('편집용 백업 받기',()=>advance(2)))
+          if(!saved) return task(1,'백업이 준비됐어요. 연습 자료함에 받아요.',
+            action('백업 파일 받기',()=>save({...p,name:'운동장 소식'})))
+        } else {
+          if(stage===0) return task(1,'다음 시간에 찾을 별칭을 써요.',<>
+            <label>작품 별칭<input maxLength={24} value={name} onChange={e=>rename(e.target.value)}/></label>
+            {action('적용',()=>{
+              if(!name.trim()) return notify('작품 별칭을 먼저 써요.')
+              notify('');advance(1)
+            })}
+          </>)
+          if(stage===1) return task(2,'이 기기에서 이어서 만들 수 있게 저장해요.',
+            action('저장하고 나가기',()=>advance(2)))
+          if(!saved) return task(3,'‘'+name.trim()+'’에 쓰던 글과 멈춘 위치를 저장해요.',
+            action('적용하고 저장',()=>save({...p,name:name.trim()})))
+          if(stage===2) return task(3,'연습 자료함에 저장했어요.',action('처음 화면으로',()=>advance(3)))
+          if(stage===3) return task(4,'‘내 작품’에서 저장한 작품을 찾아요.',action('모두 보기',()=>advance(4)))
+        }
+        if(stage!==5) return task(backup?2:4,backup?'받은 백업을 불러와 새 작품으로 열어요.':'‘이어서 만들기’에서 내 작품의 별칭을 골라요.',
+          action(backup?'백업 불러오기':saved.name,()=>{
+            change({...saved,id:backup?uid():saved.id});advance(5)
           }))
         return task(backup?2:4,'열어 본 작품의 자막을 고쳐요.',tools('captions'),'caption-text',
           hasCaption&&first.captions[0]?.text!==saved.scenes[0].captions[0].text)
       }
       case 'save':
         if(!stage) return task(0,'발표할 파일을 만들려면 무엇을 눌러야 할까요?',<>
-          {action('작업 저장',()=>notify('작업 저장은 다음에 고칠 때 써요. 발표하려면 영상 저장을 골라요.'),'outline')}
-          {action('영상 저장',()=>{notify('');advance(1)})}</>)
+          {action('저장하고 나가기',()=>notify('이 기기에서 다음에 고칠 때 써요. 발표하려면 ‘영상 파일 만들기’를 골라요.'),'outline')}
+          {action('편집용 백업 받기',()=>notify('다른 기기에서 고칠 때 써요. 발표하려면 ‘영상 파일 만들기’를 골라요.'),'outline')}
+          {action('영상 파일 만들기',()=>{notify('');advance(1)},'primary','save')}
+        </>,'save')
         if(stage===1||stage===3) return task(1,stage===1?'연습용 파일 이름을 쓰고 ‘영상 만들기’를 눌러요.':'저장을 멈췄어요. 다시 시도해요.',<>
           <label>파일 이름<input maxLength={32} value={name} onChange={e=>rename(e.target.value)}/></label>
           {action(stage===1?'영상 만들기':'다시 시도',()=>{
