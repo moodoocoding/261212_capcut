@@ -1,4 +1,4 @@
-import {duration,limit,uid,type Asset,type Layer,type Project} from './types'
+import {duration,limit,uid,type Asset,type Layer,type Project,type Scene} from './types'
 
 export const isAudio=(l:Layer)=>l.media.kind==='audio'
 export const sceneStart=(p:Project,i:number)=>p.scenes.slice(0,i).reduce((a,s)=>a+s.length,0)
@@ -47,14 +47,52 @@ export function makeLayer(p:Project,media:Asset,start:number):Layer {
   return {id:uid(),media,start,length,offset:0,volume:audio ? .45 : 0,size:.35,position:'tr'}
 }
 
-export function shorteningNotice(p:Project,end:number) {
+// A followed clip belongs to the scene containing its first frame, even after
+// a cut. Recompute this anchor from the old clock before changing the scenes.
+export function fitLayers(p:Project, scenes:Scene[]) {
+  const next={...p,scenes}, end=duration(next)
+  return (p.layers??[]).flatMap(layer=>{
+    let {start,length,offset}=layer
+    if (layer.follow) {
+      const {index,time}=locate(p,start)
+      const scene=p.scenes[index]
+      const i=scenes.findIndex(s=>s.id===scene.id)
+      if (i<0) return []
+      const updated=scenes[i]
+      let local=time
+      // Splitting leaves the project clock intact. During a trim, retain only
+      // the part of the source still heard or seen in the kept interval.
+      if (scenes.length===p.scenes.length && updated.length<scene.length) {
+        const from=updated.media===scene.media ? updated.offset-scene.offset : 0
+        local-=from
+        if (local>=updated.length-1e-6) return []
+        if (from+updated.length<scene.length-1e-6) length=Math.min(length,updated.length-local)
+        if (local<0) {
+          offset-=local
+          length+=local
+          local=0
+        }
+      }
+      start=sceneStart(next,i)+local
+    }
+    length=Math.min(length,end-start)
+    return length>1e-6 ? [{...layer,start,length,offset}] : []
+  })
+}
+
+export function shorteningNotice(p:Project,change:number|Scene[]) {
+  const fitted=typeof change==='number' ? sliceLayers(p,0,change) : fitLayers(p,change)
   const removed=new Map<string,number>()
   const notices:string[]=[]
   for (const layer of p.layers??[]) {
-    const lost=layerEnd(layer)-end
+    const next=fitted.find(l=>l.id===layer.id)
+    const lost=layer.length-(next?.length??0)
     if (lost<=1e-6) continue
     const name=isAudio(layer)?'소리':layer.media.kind==='image'?'겹친 사진':'겹친 영상'
-    if (end-layer.start<1e-6) removed.set(name,(removed.get(name)??0)+1)
+    if (layer.follow || layer.name) {
+      notices.push((locate(p,layer.start).index+1)+'번 장면 '+ +layer.start.toFixed(2)+'초의 ‘'+(layer.name||name)+'’을 확인해요.')
+    }
+    if (!next) removed.set(name,(removed.get(name)??0)+1)
     else notices.push(name+(isAudio(layer)?'가 ':'이 ')+(lost<.01?'0.01초 미만':+lost.toFixed(2)+'초')+' 짧아져요.')
   }
   if (removed.size) notices.unshift([...removed].map(([name,n])=>name+' '+n+'개').join(', ')+'가 빠져요.')

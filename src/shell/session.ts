@@ -1,6 +1,6 @@
 import {projectAssets} from '../projectFiles'
-import {sliceLayers} from '../layers'
-import {duration,type Project, type Scene} from '../types'
+import {fitLayers} from '../layers'
+import {type Project, type Scene} from '../types'
 
 // Snapshots share immutable scenes and original blobs. Seeking never creates an undo step.
 export class Session {
@@ -13,8 +13,8 @@ export class Session {
     this.project = {...this.project, index, time: Math.min(this.project.scenes[index].length, Math.max(0, time))}
   }
   edit(p: Project) {
-    if (p.layers?.length && duration(p)<duration(this.project)) {
-      p={...p,layers:sliceLayers(p,0,duration(p))}
+    if (p.layers?.length && p.scenes!==this.project.scenes) {
+      p={...p,layers:fitLayers({...this.project,layers:p.layers},p.scenes)}
     }
     projectAssets(p)
     this.past.push(this.project)
@@ -39,10 +39,13 @@ export class Session {
       this.project = this.future.pop()!
     }
   }
-  move(from: number, index: number) {
+  moved(from: number, index: number) {
     const scenes = [...this.project.scenes]
     scenes.splice(index, 0, ...scenes.splice(from, 1))
-    this.edit({...this.project, scenes, index, time: from === this.project.index ? this.project.time : 0})
+    return {...this.project, scenes, index, time: from === this.project.index ? this.project.time : 0}
+  }
+  move(from: number, index: number) {
+    this.edit(this.moved(from,index))
   }
   remove() {
     const p = this.project

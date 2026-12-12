@@ -1,3 +1,5 @@
+import {placeLayer,shorteningNotice} from '../layers'
+import {trimScene,splitScene} from '../edit'
 import {expect, test} from 'vitest'
 import {newsScene} from '../newsRender'
 import {newScene, newProject, newCaption} from '../types'
@@ -78,4 +80,47 @@ test('자막 1,000개가 있는 뉴스에 수첩 문장을 더 넣어도 백업 
 test('발표 파일 이름에 한글은 남기고 경로 문자와 제어 문자를 바꾼다', () => {
   expect(safeName(' 학교/뉴스:5학년\n방송\u0085본. ')).toBe('학교_뉴스_5학년_방송_본')
   expect(safeName(' ... ')).toBe('우리반 영상')
+})
+
+const race=()=>{
+  const p=newProject('출발',[newScene(),newScene(),newScene(),newScene()])
+  const sound={id:'소리',kind:'audio' as const,thumb:'',duration:16,blob:new Blob(['audio'])}
+  const song=placeLayer(p,sound,0,{name:'발걸음'})
+  const bell=placeLayer({...p,layers:[song]},{...sound,id:'종',duration:1.5},6.5,{name:'시작 종',follow:true})
+  return {...p,layers:[song,bell]}
+}
+test('달리기 앞에 사진을 넣으면 효과음은 장면을 따라가고 음악은 처음부터 흐른다',()=>{
+  const p=race(), work=new Session(p)
+  const [first,...rest]=p.scenes
+  work.edit({...p,scenes:[first,newScene(),...rest]})
+  expect(work.project.layers).toMatchObject([{start:0,length:16},{start:10.5,length:1.5}])
+  work.move(2,0)
+  expect(work.project.layers![1].start).toBe(2.5)
+  work.remove()
+  expect(work.project.layers).toEqual([p.layers[0]])
+  work.undo()
+  expect(work.project.layers![1].start).toBe(2.5)
+  work.redo()
+  expect(work.project.layers).toEqual([p.layers[0]])
+})
+
+test('나눈 지점에서 시작한 종은 뒤 조각에 남고, 앞부분을 덜어 낼 때 손실과 시각을 미리 알린다',()=>{
+  const p=race(), work=new Session(p)
+  const [first,scene,...rest]=p.scenes
+  const [before,after]=splitScene(scene,2.5)
+  const scenes=[first,before,after,...rest]
+  expect(shorteningNotice(p,scenes)).toBe('')
+  work.edit({...p,scenes})
+  work.go(2)
+  expect(work.project.layers![1]).toMatchObject({start:6.5,length:1.5,offset:0})
+  const trimmed=trimScene(after,.5,1.5)
+  const message=shorteningNotice(work.project,[first,before,trimmed,...rest])
+  expect(message).toContain('시작 종')
+  expect(message).toContain('0.5초')
+  expect(message).toContain('3번 장면')
+  expect(work.project.layers![1].length).toBe(1.5)
+  work.update(trimmed)
+  expect(work.project.layers![1]).toMatchObject({start:6.5,length:1,offset:.5})
+  work.move(2,0)
+  expect(work.project.layers![1]).toMatchObject({start:0,length:1,offset:.5})
 })
