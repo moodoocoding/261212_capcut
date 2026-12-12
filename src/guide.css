@@ -50,3 +50,31 @@
 .vg-full .vg-instructions{grid-template-columns:1fr auto;align-items:center}
 .vg-full .vg-panel{display:flex;justify-content:center;grid-column:1/-1}
 @media(max-height:570px){.vg-full .vg-screen{width:65%}}
+
+.vr-guide:has(.vg-track-practice):not(:has([hidden] .vg-track-practice)){
+  width:min(98vw,1390px);max-height:98dvh;padding:0 1.5vw 12px;scroll-padding-top:64px
+}
+.vr-guide:has(.vg-track-practice)>header{padding:7px 0;z-index:10}
+.vg-track-practice{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);align-items:center;gap:8px 18px}
+.vg-track-practice .vg-screen{width:min(100%,max(300px,calc((98dvh - 518px)*16/9)));margin:auto}
+.vg-track-practice .vg-instructions{gap:8px}
+.vg-track-practice h3{font-size:19px;line-height:1.35;margin-top:4px}
+.vg-track-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.vg-track-actions button{padding:0 10px}
+.vg-track-practice .vg-transport,.vg-track-practice>.vr-strip{grid-column:1/-1;min-width:0;margin:0}
+.vg-track-practice .vg-transport{gap:5px}
+.vg-track-practice .vg-transport .outline{border-radius:12px;padding:0 12px;margin-left:8px}
+.vg-track-practice :focus:not(:active){outline:3px solid #df6900;outline-offset:-3px}
+.vg-track-practice .vr-reorder{display:none}
+.vg-track-practice .vr-strip-top{flex-wrap:wrap}
+.vg-timing{grid-template-columns:minmax(0,1.2fr) minmax(232px,.9fr) minmax(334px,1.25fr)}
+.vg-timing .vg-panel{max-height:clamp(202px,calc(98dvh - 458px),340px)}
+@media(max-width:950px){
+  .vg-track-practice{grid-template-columns:1fr 1fr}
+  .vg-timing .vg-panel{grid-column:1/-1;max-height:300px}
+}
+@media(max-width:640px){
+  .vg-track-practice{grid-template-columns:1fr}
+  .vg-track-practice .vg-transport{flex-wrap:wrap}
+  .vg-track-practice .vg-transport input{flex:1;min-width:80px}
+}

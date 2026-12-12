@@ -48,8 +48,8 @@ async function capture(portrait){
     await page.locator('dialog[open] [data-help="'+name+'"]').click()
     await item('scene').waitFor()
   }
-  const file=async path=>{
-    await page.locator('dialog[open] input[type=file][multiple]').setInputFiles(resolve('public/examples/'+path))
+  const file=async (...paths)=>{
+    await page.locator('dialog[open] input[type=file][multiple]').setInputFiles(paths.map(path=>resolve('public/examples/'+path)))
     await item('scene').waitFor()
   }
   async function shot(topic,step,element){
@@ -151,6 +151,95 @@ async function capture(portrait){
   await click('prev')
   await click('cut')
   await shot('order',3,page.getByLabel('장면 길이',{exact:true}))
+
+  // Recreate the 4 + 8 + 4 second relay in the real editor using only
+  // bundled materials. All screenshots below use ordinary editor controls.
+  async function race() {
+    await home()
+    await click('free')
+    await file('cheer.webp','relay.webp','school.webp')
+    await item('scene',1).click()
+    await click('cut')
+    for(let i=0;i<8;i++) await press('0.5초 늘리기')
+    await page.locator('.vr-toast').waitFor({state:'detached'})
+  }
+  async function caption(time,text,adjust) {
+    await position(time)
+    await click('caption-add')
+    await item('caption-text').fill(text)
+    for(let i=0;i<Math.abs(adjust);i++) await click(adjust>0?'caption-end-more':'caption-end-less')
+  }
+  async function library(section,key) {
+    await click('library')
+    await click('library-tab-'+section)
+    await click('library-'+key)
+    await page.locator('[data-help=library-insert]:enabled').waitFor()
+  }
+  async function put() {
+    await click('library-insert')
+    await item('library-insert').waitFor({state:'hidden'})
+    await page.locator('.vr-toast').waitFor({state:'detached'})
+  }
+  await race()
+  await caption(5,'달려라, 우리 반!',10)
+  await click('cut')
+  await shot('timing',1,'caption-clip')
+  await click('caption-clip')
+  await shot('timing',2,'caption-to')
+  for(let i=0;i<10;i++) await click('caption-end-less')
+  await shot('timing',3,'caption-times')
+  await shot('timing',4,'caption-preview')
+
+  await race()
+  await position(0)
+  await library('music','upbeat')
+  await put()
+  await caption(6.5,'출발!',-15)
+  await click('cut')
+  await position(0)
+  await shot('bell',1,'play')
+  await position(6.5)
+  await shot('bell',2,'library')
+  await library('fx','bell')
+  await shot('bell',3,'library-listen-bell')
+  await put()
+  await shot('bell',4,'scene')
+  await click('scene')
+  await library('photo','school')
+  await click('library-append')
+  await shot('bell',5,'library-insert')
+  await put()
+  await position(10.5)
+  await shot('bell',6,item('audio-clip',1))
+
+  await race()
+  await library('sticker','badge')
+  await put()
+  await click('scene')
+  await shot('stickers',1,item('scene',1))
+  await item('scene',1).click()
+  await click('library')
+  await shot('stickers',2,'library-tab-sticker')
+  await click('library-tab-sticker')
+  await click('library-star')
+  await page.locator('[data-help=library-insert]:enabled').waitFor()
+  await shot('stickers',3,'library-star')
+  await put()
+  await shot('stickers',4,item('overlay-clip',1))
+
+  await race()
+  await shot('photos',1,'library')
+  await library('photo','school')
+  await click('library-overlay')
+  await shot('photos',2,'library-overlay')
+  await put()
+  await shot('photos',3,'undo')
+  await click('undo')
+  await library('photo','school')
+  await click('library-append')
+  await shot('photos',4,'library-append')
+  await put()
+  await shot('photos',5,item('scene',2))
 
   await select('relay')
   await shot('captions',1,item('scene',1))

@@ -5,6 +5,8 @@ import {newsScene} from './newsRender'
 import {splitScene,trimScene,type CutRange} from './edit'
 import {newCaption,newProject, newScene, uid, type Asset, type Scene, type Project, type Layer} from './types'
 import {Timeline} from './shell/Timeline'
+import {TimelinePractice} from './TimelinePractice'
+import type {TrackLesson} from './practiceTimeline'
 import {readAsset} from './media'
 import {Player} from './Player'
 import {Tools} from './Tools'
@@ -26,6 +28,14 @@ async function createSamples() {
 type Samples=Awaited<ReturnType<typeof createSamples>>
 
 export function Practice(props:Props) {
+  const {id}=props
+  if(id==='timing'||id==='bell'||id==='stickers'||id==='photos')
+    return <TimelinePractice {...props} id={id}/>
+  return <ScenePractice {...props} id={id}/>
+}
+
+type SceneProps=Props & {id:Exclude<LessonId,TrackLesson>}
+function ScenePractice(props:SceneProps) {
   const [data,ready]=useState<Samples>()
   const [error,failed]=useState(false)
   useEffect(()=>{
@@ -34,7 +44,8 @@ export function Practice(props:Props) {
     return ()=>{current=false}
   },[])
   if(error) return <p>연습 자료를 열지 못했어요. 연결을 확인해 보세요. <button className="tint" onClick={props.retry}>다시 연습</button></p>
-  return data ? <Exercise {...props} data={data}/> : <p role="status">예제 자료를 열고 있어요.</p>
+  if(!data) return <p role="status">예제 자료를 열고 있어요.</p>
+  return <Exercise {...props} data={data}/>
 }
 
 function initialProject(id:LessonId,{photo,video,school}:Samples) {
@@ -58,7 +69,7 @@ function initialProject(id:LessonId,{photo,video,school}:Samples) {
 }
 
 // The practice project and its saved copy live only while this exercise is mounted.
-function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
+function Exercise({id,active,data,close,retry,review}:SceneProps & {data:Samples}) {
   const [p,set]=useState(()=>initialProject(id,data))
   const [run,restart]=useState(0)
   const [playing,play]=useState(false)
@@ -189,10 +200,10 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
         const adjusted=pictures.some(l=>originals.some(o=>o.id===l.id && (o.size!==l.size || o.position!==l.position)))
         const moved=music.some(l=>originals.some(o=>o.id===l.id && o.start!==l.start))
         const step=!stage?0:!pictures.length?1:!adjusted?2:3
-        const goal=['시간 눈금을 눌러 빨간 막대를 옮겨요.','‘영상 겹치기’로 예제 사진을 올려요.',
+        const goal=['시간 눈금을 눌러 빨간 막대를 옮겨요.','‘화면 겹치기’로 예제 사진을 올려요.',
           '보라색 막대를 눌러 사진의 위치나 크기를 바꾸고 적용해요.',
           music.length?'초록색 막대를 끌거나 눌러 시작 시간을 바꿔요.':'‘소리 넣기’로 효과음을 넣어요.'][step]
-        const explain=()=>notify('이번에는 영상 겹치기와 소리 넣기를 해 봐요.')
+        const explain=()=>notify('이번에는 화면 겹치기와 소리 넣기를 해 봐요.')
         return task(step,goal,
           <Timeline project={p} playing={playing} head={head} pause={()=>play(false)} notify={notify}
             practice={async audio=>audio?readAsset(await (await fetch('/examples/chime.wav')).blob()):data.school}

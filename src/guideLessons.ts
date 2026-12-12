@@ -1,8 +1,9 @@
 import { Trash2, ArrowLeftRight, BookOpen, Captions, Clapperboard, Files, Film, Images, Mic, MonitorPlay, Newspaper, Radio, Save, Scissors, Split, Text, Video, type LucideIcon } from 'lucide-react'
 import type {Topic} from './types'
+import type {TrackLesson} from './practiceTimeline'
 
 type Lesson = {name:string; wish:string; icon:LucideIcon; steps:string[]}
-export type LessonId = Topic | 'script' | 'title' | 'split' | 'play' | 'overlap' | 'check' | 'cleanup'
+export type LessonId = Topic | TrackLesson | 'script' | 'title' | 'split' | 'play' | 'overlap' | 'check' | 'cleanup'
 export const lessons:Record<LessonId, Lesson> = {
   start:{name:'자유 편집', wish:'첫 작품을 만들고 싶어요', icon:Clapperboard, steps:[
     '처음 화면에서 ‘자유 편집’을 눌러요.',
@@ -21,9 +22,36 @@ export const lessons:Record<LessonId, Lesson> = {
   ]},
   timeline:{name:'타임라인',wish:'영상 위에 영상과 음악을 넣고 싶어요',icon:Film,steps:[
     '시간 눈금을 눌러 빨간 막대를 옮겨요. 재생하면 영상에 맞춰 움직여요.',
-    '‘영상 겹치기’를 누르고 위에 보일 영상이나 사진을 골라요.',
+    '‘화면 겹치기’를 누르고 위에 보일 영상이나 사진을 골라요.',
     '보라색 막대를 눌러 화면의 크기나 위치를 바꾸고 ‘적용’을 눌러요.',
     '‘소리 넣기’로 음악을 넣고 초록색 막대를 끌거나 눌러 시작 시간을 바꿔요.',
+  ]},
+  timing:{name:'자막 시간 맞추기',wish:'응원 글을 5초부터 8초까지 보여 줄래요',icon:Captions,steps:[
+    '노란 자막 막대를 눌러요. 짧아서 잡기 힘들면 자막 목록에서 골라도 돼요.',
+    '시작은 5초에 두고 오른쪽 손잡이만 왼쪽으로 당겨요.',
+    '끝이 8초가 되도록 − 또는 +로 0.1초씩 맞춰요.',
+    '‘이 자막만 재생’을 눌러 3초 동안 글이 보이는지 확인해요.',
+  ]},
+  bell:{name:'음악과 시작 종',wish:'출발 신호에 맞춰 종을 울리고 싶어요',icon:Radio,steps:[
+    '재생하면서 ‘출발!’이 처음 보이는 때를 찾아요.',
+    '6.5초에 빨간 막대를 놓고 ‘기본 자료함’을 열어요.',
+    '‘시작 종’을 들어 보고 소리 2의 6.5초부터 들어가는지 확인한 뒤 넣어요.',
+    '1번 장면을 눌러요. 여기 뒤에 사진 한 장을 끼워 볼까요?',
+    '기본 자료함의 ‘사진’에서 4초짜리 학교 전경을 1번 뒤에 이어 붙여요.',
+    '‘장면과 함께 이동’한 종은 이제 10.5초에 울려요. 음악은 여전히 0초부터예요.',
+  ]},
+  stickers:{name:'스티커 겹치기',wish:'두 그림을 동시에 띄우고 싶어요',icon:Images,steps:[
+    '2번 장면을 눌러 ‘우리 반 뉴스’가 있는 4초로 가요.',
+    '기본 자료함을 열고 ‘꾸미기’를 눌러요.',
+    '‘최고예요!’를 골라 화면 2에 넣어요. 줄을 직접 고를 때는 ‘줄 추가’를 써요.',
+    '두 그림이 함께 보여요. 가려지면 막대를 눌러 자리를 바꿔요.',
+  ]},
+  photos:{name:'사진 겹치기와 이어 붙이기',wish:'장면 길이가 언제 늘어나는지 궁금해요',icon:Film,steps:[
+    '2번 이어달리기 장면을 누르고 기본 자료함을 열어요.',
+    '사진에서 ‘학교 전경’을 골라 화면에 겹쳐요.',
+    '사진이 달리기 위에 떠요. 전체 길이는 16초예요. 이제 되돌려요.',
+    '같은 사진을 골라 이번에는 2번 뒤에 장면으로 이어 붙여요.',
+    '사진이 4초짜리 새 장면이 되어서 전체 길이가 20초로 늘었어요.',
   ]},
   play:{name:'재생과 수정', wish:'보면서 고치고 싶어요', icon:MonitorPlay, steps:[
     '미리보기 옆에서 전체 화면을 열어요.',
