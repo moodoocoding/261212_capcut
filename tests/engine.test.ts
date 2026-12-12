@@ -109,4 +109,13 @@ describe.skipIf(!existsSync(executablePath))('브라우저 재생 및 영상 저
       }
     }
   }, 30000)
+
+  it('큰 소리 세 개가 합쳐지면 서로 상쇄되는 부분을 살리고 넘치는 부분의 파형을 지킨다', async () => {
+    const [normal,loud] = await page.evaluate<Awaited<ReturnType<typeof import("./engine.browser").loudTracks>>>(
+      "import('/tests/engine.browser.ts').then(m => m.loudTracks())")
+    expect(normal.peak).toBeCloseTo(.8, 1)
+    expect(loud.peak).toBeGreaterThan(.8)
+    expect(loud.peak).toBeLessThan(1)
+    expect(loud.crest).toBeCloseTo(Math.SQRT2, 1)
+  }, 30000)
 })

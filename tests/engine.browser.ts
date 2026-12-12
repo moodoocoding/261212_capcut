@@ -220,7 +220,7 @@ export async function previewLayers() {
   return result
 }
 
-async function tone(hz: number) {
+async function tone(hz: number, gain=.3) {
   const { Output, WavOutputFormat, BufferTarget, AudioBufferSource } = await import('mediabunny')
   const output = new Output({format: new WavOutputFormat(), target: new BufferTarget()})
   const audio = new AudioBufferSource({codec:'pcm-s16'})
@@ -228,7 +228,7 @@ async function tone(hz: number) {
   await output.start()
   const samples = new AudioBuffer({length:96000, sampleRate:48000})
   const channel = samples.getChannelData(0)
-  for(let i=0; i<channel.length; i++) channel[i] = .3*Math.sin(2*Math.PI*hz*i/48000)
+  for(let i=0; i<channel.length; i++) channel[i] = gain*Math.sin(2*Math.PI*hz*i/48000)
   await audio.add(samples)
   await output.finalize()
   const blob = new Blob([output.target.buffer!], {type:'audio/wav'})
@@ -250,7 +250,11 @@ export async function playSounds() {
   const project = await withSound()
   const root = createRoot(document.body)
   document.title = 'StudioMixTest'
-  const stream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}, preferCurrentTab:true})
+  const capture = {
+    video: true, preferCurrentTab: true,
+    audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false},
+  }
+  const stream = await navigator.mediaDevices.getDisplayMedia(capture)
   const context = new AudioContext()
   const analyser = context.createAnalyser()
   analyser.smoothingTimeConstant = 0
@@ -336,4 +340,25 @@ export async function brokenLayer() {
     }
   } finally { root.unmount() }
   return result
+}
+
+export async function loudTracks() {
+  const { exportVideo } = await import('../src/export')
+  const voice = await tone(480, .8)
+  const project = newProject('큰 소리', [{...newScene(), length:1, voice}])
+  const shared = {position:'center' as const, size:1, offset:0, volume:1, start:0}
+  project.layers = [
+    {...shared, id:'music', lane:1, length:1, media:voice},
+    {...shared, id:'opposite', lane:2, length:.5, media:await tone(480,-.8)},
+  ]
+  const blob = await exportVideo(project, () => {}, new AbortController().signal)
+  const audio = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await blob.arrayBuffer())
+  const samples = audio.getChannelData(0)
+  // For a clean sine the peak is sqrt(2) times RMS. Clipped peaks reduce this ratio.
+  return [.2,.7].map(at => {
+    const slice = samples.slice(at*48000, (at+.15)*48000)
+    const peak = Math.max(...slice)
+    const energy = slice.reduce((sum,x)=>sum+x*x,0)
+    return {peak, crest:peak/Math.sqrt(energy/slice.length)}
+  })
 }

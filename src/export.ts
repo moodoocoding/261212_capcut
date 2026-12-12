@@ -116,9 +116,39 @@ function copyAudio({buffer, timestamp}: WrappedAudioBuffer, output: AudioBuffer,
       const left = Math.min(src.length - 1, Math.floor(index))
       const right = Math.min(src.length - 1, left + 1)
       const value = src[left] + (src[right] - src[left]) * (index - left)
-      target[i] = Math.max(-1, Math.min(1, target[i] + value * volume))
+      target[i] += value * volume
     }
   }
+}
+
+// Limit the combined waveform, not each voice as it enters the mix. Keep
+// stereo balance and ramp down one 10 ms block ahead of an excessive peak.
+function limitPeaks(mix: AudioBuffer, gain: number) {
+  const left = mix.getChannelData(0), right = mix.getChannelData(1)
+  const block = rate / 100
+  function safeGain(start: number) {
+    let peak = .95
+    const end = Math.min(start + block, mix.length)
+    for (let i = start; i < end; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]))
+    return .95 / peak
+  }
+  let safe = safeGain(0)
+  for (let start = 0; start < mix.length; start += block) {
+    const next = safeGain(start + block)
+    const count = Math.min(block, mix.length - start)
+    gain = Math.min(gain, safe)
+    const end = Math.min(safe, next, gain + count / (rate * .2))
+    if (gain < 1 || end < 1) {
+      for (let i = 0; i < count; i++) {
+        const scale = gain + (end - gain) * i / count
+        left[start + i] *= scale
+        right[start + i] *= scale
+      }
+    }
+    gain = end
+    safe = next
+  }
+  return gain
 }
 
 export async function exportVideo(project: Project, progress: (ratio: number) => void, signal: AbortSignal): Promise<Blob> {
@@ -138,7 +168,7 @@ export async function exportVideo(project: Project, progress: (ratio: number) =>
   try {
     await document.fonts.ready
     await output.start()
-    let start = 0, frame = 0
+    let start = 0, frame = 0, gain = 1
     for (const [index, scene] of project.scenes.entries()) {
       for (const part of layerSpans(project, index)) {
         signal.throwIfAborted()
@@ -170,6 +200,7 @@ export async function exportVideo(project: Project, progress: (ratio: number) =>
             signal.throwIfAborted()
             const mix = new AudioBuffer({ numberOfChannels: 2, sampleRate: rate, length: Math.min(rate, samples - i) })
             for (const mixSource of mixers) await mixSource(mix, i / rate)
+            gain = limitPeaks(mix, gain)
             await audio.add(mix)
             const until = Math.min(last, Math.ceil((start + i / rate + 1) * fps))
             while (frame < until) {
