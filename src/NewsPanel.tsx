@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Camera, Captions, CloudSun, Images, MonitorPlay, School, Tv, Video } from 'lucide-react'
+import { ArrowDown, Camera, Captions, CloudSun, Images, MonitorPlay, School, Tv, Video } from 'lucide-react'
 import { trimScene } from './edit'
 import { maxDuration, newCaption, type NewsField, type Asset, type Controls, type News } from './types'
 import { readAsset, remainingSpace } from './store'
@@ -28,6 +28,7 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
   const n=scene.news!
   const change=(settings:Partial<News>)=>update({...scene,news:{...n,...settings}})
   const file=useRef<HTMLInputElement>(null)
+  const title=useRef<HTMLInputElement>(null)
   const slot=useRef<Slot>('main')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -84,7 +85,7 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
   function field(key:keyof typeof fields){
     const [label,maxLength]=fields[key]
     return <label>{label}
-      <input value={n[key]} data-help={'news-'+key} maxLength={maxLength} onFocus={pause}
+      <input ref={key==='title'?title:undefined} value={n[key]} data-help={'news-'+key} maxLength={maxLength} onFocus={pause}
         placeholder={key==='date'?'예) 2026. 12. 12.':'비워 두면 숨겨요.'}
         onChange={e=>change({[key]:e.target.value})}/>
     </label>
@@ -101,6 +102,27 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
   return <div className="nw-panel">
     {camera && <StudioCamera news={n} practice={practice?.camera} close={()=>setCamera(false)} maxLength={maxLength}
       accept={insert} importFile={()=>{setCamera(false); pick("main")}}/>}
+    <input ref={file} type="file" accept="image/*,video/*" hidden onChange={e=>{
+      const source=e.target.files?.[0]
+      if(source) void load(source)
+      e.target.value=''
+    }}/>
+    <div className="nw-row">
+      <button className="primary" disabled={busy} data-help="news-main" onClick={()=>pick('main')}><Video/>내 영상 넣기</button>
+      {!n.capture && <button className="outline" disabled={busy} data-help="news-side" onClick={()=>pick('side')}><Images/>옆 자료 넣기</button>}
+    </div>
+    {busy && <p role="status">자료를 여는 중이에요.</p>}
+    {error && <p role="alert">{error}</p>}
+    <div className="nw-capture">
+      {canShoot?<button className="tint" disabled={busy} data-help="news-camera"
+        onClick={()=>{pause();setCamera(true)}}><Camera/>스튜디오에서 찍기{!practice && <span className="nw-trial">시험 기능</span>}</button>:
+        <p>이 기기에서는 촬영이 어려워요. ‘내 영상 넣기’로 사진이나 영상을 골라요.</p>}
+      <button className="outline nw-title-link" onClick={()=>{
+        title.current?.scrollIntoView({block:'start'})
+        title.current?.focus({preventScroll:true})
+      }}>제목·이름표<ArrowDown/></button>
+    </div>
+    <p>사진도 넣을 수 있어요. 짧은 영상을 넣으면 장면과 자막이 잘려요. 옆 자료는 소리가 안 나요.</p>
     {field('title')}
     {field('role')}
     {n.capture?<p>촬영한 배경과 책상은 다시 찍어야 바꿀 수 있어요. 제목과 역할은 여기서 고쳐요.</p>:<>
@@ -117,21 +139,6 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
         <MonitorPlay/>내 영상 전체 화면
       </button>}
     </>}
-    <input ref={file} type="file" accept="image/*,video/*" hidden onChange={e=>{
-      const source=e.target.files?.[0]
-      if(source) void load(source)
-      e.target.value=''
-    }}/>
-    <div className="nw-row">
-      <button className="primary" disabled={busy} data-help="news-main" onClick={()=>pick('main')}><Video/>내 영상 넣기</button>
-      {!n.capture && <button className="outline" disabled={busy} data-help="news-side" onClick={()=>pick('side')}><Images/>옆 자료 넣기</button>}
-    </div>
-    {busy && <p role="status">자료를 여는 중이에요.</p>}
-    {error && <p role="alert">{error}</p>}
-    {canShoot?<button className="tint" disabled={busy} data-help="news-camera"
-      onClick={()=>{pause();setCamera(true)}}><Camera/>스튜디오에서 찍기{!practice && <span className="nw-trial">시험 기능</span>}</button>:
-      <p>이 기기에서는 촬영이 어려워요. ‘내 영상 넣기’로 사진이나 영상을 골라요.</p>}
-    <p>사진도 넣을 수 있어요. 새 영상의 길이에 맞춰 장면과 자막이 잘려요. 옆 자료의 소리는 꺼져요.</p>
     {n.side && !n.capture && <div className="nw-row">
       <img src={n.side.thumb} alt="옆 자료"/>
       <button className="outline" onClick={()=>change({right:!n.right,fullscreen:false})}>{n.right?'왼쪽':'오른쪽'}으로</button>

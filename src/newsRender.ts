@@ -3,7 +3,7 @@ import { newScene, type News, type NewsField, type Scene } from './types'
 export const studios = {
   blue: { name: '파란 뉴스룸', title: '오늘의 주요 뉴스', role: '학생 앵커', ink: '#103581', tag: '#007889', accent:'#ffda39' },
   school: { name: '학교 소식', title: '우리 학교 이야기', role: '학교 기자', ink: '#075467', tag: '#057758', accent:'#ffbd40' },
-  weather: { name: '일기예보', title: '오늘의 날씨', role: '날씨 기자', ink: '#2949ad', tag: '#6551bc', accent:'#ffb322' }
+  weather: { name: '날씨 예보', title: '오늘의 날씨', role: '날씨 기자', ink: '#2949ad', tag: '#6551bc', accent:'#ffb322' }
 }
 
 export function newsScene(studio:News['studio']): Scene {

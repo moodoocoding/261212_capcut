@@ -78,6 +78,8 @@
 .ed-track i { position: absolute; height: 27px; top: -7px; width: 4px; margin-left: -2px; border-radius: 8px; background: #e54155; box-shadow: 0 0 0 2px white }
 .ed-palette { gap: 6px }
 .ed-palette span { width: 31px; height: 31px; border-radius: 50% }
+.ed-voice-time { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 15px }
+.ed-voice-time b { color: var(--blue); background: var(--pale); border-radius: 8px; padding: 3px 9px }
 .ed-recorder {
   margin: auto;
   border: 0;
