@@ -6,7 +6,7 @@ import {Player} from '../Player'
 import {Dialog} from './common'
 
 export function bounds(p:Project, layer:Layer) {
-  const others=(p.layers??[]).filter(l=>l.id!==layer.id && isAudio(l)===isAudio(layer))
+  const others=(p.layers??[]).filter(l=>l.id!==layer.id && isAudio(l)===isAudio(layer) && (l.lane??1)===(layer.lane??1))
   return {
     min:Math.max(0,...others.filter(l=>l.start<layer.start).map(layerEnd)),
     end:Math.min(duration(p),...others.filter(l=>l.start>layer.start).map(l=>l.start))
@@ -32,10 +32,14 @@ export function LayerDialog({project:p,layer,apply,close}:Props) {
   const [playing,setPlaying]=useState(false)
   const [error,setError]=useState('')
   const {media,start,length,offset}=draft
+  const [volume,setVolume]=useState(layer.volume||.45)
   const {min,end}=bounds(p,layer)
   const audio=isAudio(layer), image=media.kind==='image'
   const layers=p.layers!.map(l=>l.id===draft.id?draft:l)
   const preview={...p,layers,...locate(p,start)}
+  const lane=(audio?'소리 ':'화면 ')+(layer.lane??1)
+  const obscured=!audio && layers.some(l=>l!==draft && !isAudio(l) && start<layerEnd(l) && layerEnd(draft)>l.start &&
+    (l.position===draft.position || l.size===1 || draft.size===1))
   function patch(update:Partial<Layer>) {
     setPlaying(false)
     setDraft({...draft,...update})
@@ -49,9 +53,13 @@ export function LayerDialog({project:p,layer,apply,close}:Props) {
       <div>
         <div className="screen"><Player project={preview} playing={playing} notify={setError}
           onTime={(i,t)=>{if(sceneStart(p,i)+t>=layerEnd(draft)) setPlaying(false)}} onEnd={()=>setPlaying(false)}/></div>
-        <button className="tint" onClick={()=>setPlaying(!playing)}>
-          {playing?<Pause size={18}/>:<Play size={18}/>}{playing?'멈춤':'함께 재생'}</button>
+        <div className="vr-row">
+          <button className="tint" onClick={()=>setPlaying(!playing)}>
+            {playing?<Pause size={18}/>:<Play size={18}/>}{playing?'멈춤':'함께 재생'}</button>
+          <strong>{lane}{layer.name && ' · '+layer.name}</strong>
+        </div>
         <p>작품의 {seconds(start)}부터 {seconds(layerEnd(draft))}까지</p>
+        {layer.credit && <details><summary>자료 출처</summary><p>{layer.credit}</p></details>}
       </div>
       <div>
         <Slider name="시작 시간" value={start} min={min} max={end-length} onChange={start=>patch({start})}/>
@@ -65,6 +73,18 @@ export function LayerDialog({project:p,layer,apply,close}:Props) {
             <button key={position} aria-pressed={draft.position===position} disabled={draft.size===1}
               onClick={()=>patch({position})}>{corners[position]}</button>)}</div>
         </>}
+        <label className="vr-row vr-layer-option">
+          <input data-help="layer-follow" type="checkbox" checked={!!draft.follow} onChange={e=>patch({follow:e.target.checked})}/>
+          장면과 함께 이동
+        </label>
+        <small>{draft.follow?preview.index+1+'번 장면을 옮기면 같이 움직여요.':'장면을 옮겨도 작품의 '+seconds(start)+'에 시작해요.'}</small>
+        {!image && <label className="vr-row vr-layer-option">
+          <input type="checkbox" checked={!draft.volume} onChange={e=>{
+            if(e.target.checked) setVolume(draft.volume)
+            patch({volume:e.target.checked?0:volume})
+          }}/>이 자료만 음소거
+        </label>}
+        {obscured && <p role="status">다른 화면과 겹쳐요. 크기나 위치를 바꿔 보세요.</p>}
         <p>{audio?'촬영 소리와 목소리도 함께 들려요.':image?'사진은 크기와 위치를 고를 수 있어요.':'겹친 영상은 처음에 소리가 꺼져 있어요.'}
           {' '}시작을 뒤로 옮기려면 먼저 길이를 줄여요.</p>
       </div>

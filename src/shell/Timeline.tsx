@@ -1,12 +1,21 @@
-import {useEffect, useLayoutEffect, useRef, useState, type RefObject} from 'react'
-import {ArrowLeft, ArrowRight, Blend, ChevronLeft, ChevronRight, Check, CircleHelp, Mic, Music, PictureInPicture2, Play, Plus, Trash2, ZoomIn, ZoomOut} from 'lucide-react'
-import {duration,voiceDuration,type Project,type Notify,type Asset,type Layer} from '../types'
-import {isAudio,makeLayer,sceneStart,sliceLayers} from '../layers'
+import {Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject} from 'react'
+import {ArrowLeft, ArrowRight, Blend, ChevronLeft, ChevronRight, Check, CircleHelp, Mic, Music, LibraryBig, Layers, Play, Plus, Trash2, ZoomIn, ZoomOut} from 'lucide-react'
+import {duration,voiceDuration,type Project,type Scene,type Notify,type Asset,type Layer} from '../types'
+import {isAudio,placeLayer,sceneStart,sliceLayers} from '../layers'
 import {readAsset,remainingSpace} from '../store'
 import {Player} from '../Player'
 import {Dialog, message, type Help} from './common'
 import {bounds, LayerDialog, seconds} from './LayerDialog'
+import {CaptionActions, CaptionLane, type CaptionControls} from './CaptionLane'
+import {Library} from './Library'
 import './timeline.css'
+
+type TrackKind='visual'|'audio'
+type Track={kind:TrackKind;lane:1|2}
+const trackName=({kind,lane}:Track)=>(kind==='audio'?'소리 ':'화면 ')+lane
+const belongsTo=(l:Layer,row:Track)=>isAudio(l)===(row.kind==='audio') && (l.lane??1)===row.lane
+const kinds:TrackKind[]=['visual','audio']
+
 
 type TimelineProps = {
   project:Project; select:(index:number)=>void; move:(from:number,to:number)=>void;
@@ -14,15 +23,30 @@ type TimelineProps = {
   playing:boolean; pause:()=>void; notify:Notify; seek:(at:number)=>void
   head:RefObject<((seconds:number)=>void)|null>
   apply:(layers:Layer[],at:number)=>boolean
+  captions?:CaptionControls
+  addScene?:(s:Scene)=>boolean
   practice?:(audio:boolean)=>Promise<Asset>
 }
 
 export function Timeline({project,select,move,add,remove,transition,help,readOnly,
-  head,seek,apply,playing,pause,notify,practice}:TimelineProps) {
+  head,seek,apply,playing,pause,notify,practice,captions,addScene}:TimelineProps) {
   const {index,scenes,layers=[]}=project
   const total=duration(project), elapsed=sceneStart(project,index)+project.time
   const strip=useRef<HTMLDivElement>(null)
   const grid=useRef<HTMLDivElement>(null)
+  const labels=useRef<HTMLElement>(null)
+  const requestedLane=useRef<1|2>(undefined)
+  const [extra,setExtra]=useState<TrackKind[]>([])
+  const [manage,setManage]=useState(false)
+  const [deleting,setDeleting]=useState<Track>()
+  const [library,setLibrary]=useState<{initial?:TrackKind|'scene';lane?:1|2}>()
+  const [reveal,setReveal]=useState<Track>()
+  const [hiddenRow,setHiddenRow]=useState<Track>()
+  const shown=(kind:TrackKind)=>extra.includes(kind)||layers.some(l=>belongsTo(l,{kind,lane:2}))
+  const rows:Track[]=[]
+  if(shown('visual')) rows.push({kind:'visual',lane:2})
+  rows.push({kind:'visual',lane:1},{kind:'audio',lane:1})
+  if(shown('audio')) rows.push({kind:'audio',lane:2})
   const cursor=useRef<HTMLDivElement>(null)
   const video=useRef<HTMLInputElement>(null)
   const audio=useRef<HTMLInputElement>(null)
@@ -34,15 +58,35 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
   const [editing,setEditing]=useState<Layer>()
   const [loading,setLoading]=useState(false)
   const place=(at:number)=>100*at/total+'%'
-  const width=Math.ceil(Math.max(viewport,total*18)*zoom)
+  const baseWidth=Math.max(viewport,total*18)
+  const width=Math.ceil(baseWidth*zoom)
+  const zoomTo=(minScale:number)=>setZoom(z=>Math.max(z,minScale*total/baseWidth))
   const scroll=(direction:number)=>strip.current?.scrollBy({left:direction*viewport*.65,behavior:'smooth'})
   const scale=width/total
   const step=[.1,.2,.5,1,2,5,10,15,30,60].find(v=>v*scale>=62)??60
+  function checkScroll() {
+    const el=strip.current!
+    const bottom=el.scrollHeight-el.scrollTop-el.clientHeight
+    const hidden=bottom>1?rows.at(-1):el.scrollTop>1?rows[0]:undefined
+    setHiddenRow(prev=>prev?.kind===hidden?.kind && prev?.lane===hidden?.lane?prev:hidden)
+  }
+  useLayoutEffect(()=>{
+    const root=strip.current!
+    if(reveal) {
+      root.scrollTop=reveal.kind==='visual'?0:root.scrollHeight
+      setReveal(undefined)
+    }
+    checkScroll()
+    const observer=new ResizeObserver(checkScroll)
+    observer.observe(root)
+    return ()=>observer.disconnect()
+  },[reveal,shown('visual'),shown('audio')])
   const alive=useRef(true)
   useEffect(()=>{
     alive.current=true
-    const observer=new ResizeObserver(([entry])=>setViewport(entry.contentRect.width))
+    const observer=new ResizeObserver(()=>setViewport(strip.current!.clientWidth-labels.current!.offsetWidth))
     observer.observe(strip.current!)
+    observer.observe(labels.current!)
     return ()=>{alive.current=false;observer.disconnect()}
   },[])
   useLayoutEffect(()=>{
@@ -50,13 +94,13 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
     const paint=(at:number)=>{
       const left=Math.min(width,Math.max(0,at*scale))
       cursor.current!.style.transform='translateX('+Math.min(width-3,left)+'px)'
-      if (left>root.scrollLeft+root.clientWidth-4) root.scrollLeft=left-root.clientWidth*.35
-      else if (left<root.scrollLeft) root.scrollLeft=left-root.clientWidth*.25
+      if (left>root.scrollLeft+viewport-4) root.scrollLeft=left-viewport*.35
+      else if (left<root.scrollLeft) root.scrollLeft=left-viewport*.25
     }
     head.current=paint
     if (!playing) paint(elapsed)
     return ()=>{head.current=null}
-  },[width,total,elapsed,playing,head])
+  },[width,total,elapsed,playing,head,viewport])
   function stop() {
     drag.current=undefined
     setOver(undefined)
@@ -70,6 +114,24 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
     const at=(x-grid.current!.getBoundingClientRect().left)/scale
     seek(Math.max(0,Math.min(total,Math.round(at*100)/100)))
   }
+  function addLayer(layer:Layer) {
+    const row:Track={kind:isAudio(layer)?'audio':'visual',lane:layer.lane??1}
+    if(!apply([...layers,layer],layer.start)) return false
+    setReveal(row)
+    notify(trackName(row)+'에 넣었어요. 색깔 막대를 누르면 고칠 수 있어요.')
+    return true
+  }
+  function dropRow(row:Track) {
+    const remaining=layers.filter(l=>!belongsTo(l,row))
+    if(remaining.length!==layers.length && !apply(remaining,elapsed)) return
+    setExtra(extra.filter(kind=>kind!==row.kind))
+    setDeleting(undefined)
+    setManage(false)
+  }
+  function browse(initial?:TrackKind|'scene',lane?:1|2) {
+    pause()
+    setLibrary({initial,lane})
+  }
   async function insert(sound:boolean,file?:File) {
     setLoading(true)
     try {
@@ -78,17 +140,18 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
       if(!alive.current) return
       if(sound!==(media.kind==='audio')) throw Error(sound?'소리 파일을 골라요.':'영상이나 사진을 골라요.')
       const start=elapsed>=total-.001?0:elapsed
-      const layer=makeLayer(project,media,start)
-      if(apply([...layers,layer],start)) notify((sound?'소리를 넣었어요.':'화면을 겹쳤어요.')+' 색깔 막대를 누르면 고칠 수 있어요.')
+      addLayer(placeLayer(project,media,start,{lane:requestedLane.current}))
     } catch(err) {if(alive.current) notify(message(err))}
     finally {if(alive.current) setLoading(false)}
   }
-  function choose(sound:boolean) {
+  function choose({kind,lane}:Track) {
+    const sound=kind==='audio'
+    requestedLane.current=shown(kind)?lane:undefined
     pause()
     if(practice) void insert(sound)
     else (sound?audio:video).current?.click()
   }
-  return <section className="vr-strip" data-help="timeline" aria-label="타임라인">
+  return <section className="vr-strip" data-rows={rows.length} data-help="timeline" aria-label="타임라인">
     <div className="vr-row vr-between vr-strip-top">
       <div className="vr-row">
         <h2>타임라인</h2>
@@ -97,11 +160,18 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
       </div>
       <div className="vr-row vr-zoom">
         {width>viewport+1 && <button aria-label="앞 시간 보기" onClick={()=>scroll(-1)}><ChevronLeft size={20}/></button>}
-        <button aria-label="타임라인 축소" disabled={zoom===1} onClick={()=>setZoom(zoom/2)}><ZoomOut size={19}/></button>
+        <button aria-label="타임라인 축소" disabled={zoom===1} onClick={()=>setZoom(Math.max(1,zoom/2))}><ZoomOut size={19}/></button>
         <button aria-label="타임라인 확대" disabled={zoom>=8} onClick={()=>setZoom(zoom*2)}><ZoomIn size={19}/></button>
         {width>viewport+1 && <button aria-label="뒤 시간 보기" onClick={()=>scroll(1)}><ChevronRight size={20}/></button>}
       </div>
-      <div className="vr-row">
+      <div className="vr-row vr-additions">
+        {hiddenRow && <button className="outline vr-jump" onClick={()=>setReveal(hiddenRow)}>{trackName(hiddenRow)} 보기</button>}
+        {!readOnly && <>
+          <button className="tint" data-help="library" onClick={()=>browse()}><LibraryBig size={19}/>기본 자료함</button>
+          <button className="primary" data-help="add-lane" onClick={()=>{pause();setManage(true)}}><Plus size={19}/>줄 추가</button>
+        </>}
+      </div>
+      <div className="vr-row vr-reorder">
         {index+1<scenes.length && <button data-help="transition" className="vr-transition" title="다음 장면과 전환"
           aria-label={index+1+'번과 '+(index+2)+'번 사이 전환'} aria-pressed={scenes[index].fade} onClick={()=>transition(index)}>
           <Blend size={18}/>전환
@@ -113,16 +183,10 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
         </>}
       </div>
     </div>
-    <div className="vr-tracks">
-      <div className="vr-lanes">
-        <strong>{seconds(elapsed)}</strong>
-        <button data-help="add" disabled={readOnly} onClick={add}><Plus size={18}/>장면 추가</button>
-        <button data-help="add-overlay" disabled={readOnly||loading} onClick={()=>choose(false)}><PictureInPicture2 size={18}/>영상 겹치기</button>
-        <button data-help="add-audio" disabled={readOnly||loading} onClick={()=>choose(true)}><Music size={17}/>소리 넣기</button>
-      </div>
-      <div className="vr-track-scroll" ref={strip}>
-        <div ref={grid} className="vr-grid" style={{width}}>
-          <div className="vr-ruler" data-help="ruler" role="slider" tabIndex={0} aria-label="타임라인 재생 위치"
+    <div className="vr-track-scroll" ref={strip} onScroll={checkScroll}>
+      <div className="vr-grid" style={{gridTemplateColumns:'var(--labels) '+width+'px'}}>
+        <strong className="vr-label vr-now" ref={labels}>{seconds(elapsed)}</strong>
+        <div ref={grid} className="vr-ruler" data-help="ruler" role="slider" tabIndex={0} aria-label="타임라인 재생 위치"
             aria-valuemin={0} aria-valuemax={total} aria-valuenow={elapsed} aria-valuetext={seconds(elapsed)}
             style={{backgroundSize:(step*scale/5)+'px 6px'}}
             onKeyDown={e=>{
@@ -134,7 +198,15 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
             {Array.from({length:Math.ceil(total/step)},(_,i)=>
               <span key={i} style={{left:place(i*step)}}>{seconds(i*step)}</span>)}
           </div>
-          <div className="vr-story">
+        <div className="vr-label vr-caption-label"><CaptionActions project={project} captions={captions} readOnly={readOnly} pause={pause}/></div>
+        <div className="vr-caption-box"><CaptionLane project={project} captions={captions} readOnly={readOnly} scale={scale} pause={pause} zoomTo={zoomTo}/></div>
+        <div className="vr-label vr-scene-label">
+          <button data-help="add" disabled={readOnly} aria-label={'장면 추가 · 지금 보는 '+(index+1)+'번 뒤'} onClick={add}>
+            <span>장면 추가<small>{index+1}번 뒤에 이어 붙이기</small></span>
+          </button>
+          <button disabled={readOnly||!addScene} aria-label="장면 기본 자료함" onClick={()=>browse('scene')}><Plus size={20}/></button>
+        </div>
+        <div className="vr-story">
             {scenes.map((s,i)=>
               <button key={s.id} className={'vr-frame'+(over===i?' vr-target':'')} data-index={i} data-help="scene"
                 aria-label={`${i+1}번 장면, ${s.news?.title || s.label || (s.media?.kind==='video'?'영상':'사진')}, ${+s.length.toFixed(1)}초`}
@@ -166,18 +238,64 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
               </button>
             )}
           </div>
-          {[false,true].map(sound=>{
-            const clips=layers.filter(l=>isAudio(l)===sound)
-            return <div key={String(sound)} className={'vr-lane '+(sound?'vr-music':'vr-pip')}>
+        {rows.map(row=>{
+          const {kind,lane}=row
+          const sound=kind==='audio'
+          const clips=layers.filter(l=>belongsTo(l,row))
+          const title=trackName(row)
+          const action=sound?'소리 넣기':'화면 겹치기'
+          return <Fragment key={title}>
+            <div className={'vr-label '+(sound?'vr-audio-label':'vr-visual-label')} data-track={title}>
+              <button data-help={(sound?'add-audio':'add-overlay')+(lane===2?'-2':'')} disabled={readOnly||loading}
+                aria-label={title+' · '+(sound?action:'화면 겹치기, 영상 겹치기')+' · 내 파일'} onClick={()=>choose(row)}>
+                <span>{shown(kind)?title:action}<small>내 파일</small></span>
+              </button>
+              <button disabled={readOnly||loading} aria-label={title+' 기본 자료함'} title={title+' 기본 자료함'}
+                onClick={()=>browse(kind,lane)}><Plus size={20}/></button>
+            </div>
+            <div className={'vr-lane '+(sound?'vr-music':'vr-pip')} role="group" aria-label={title}>
               {!clips.length && <span>{loading?'자료를 읽고 있어요…':sound?'음악이나 효과음을 넣어요':'다른 영상이나 사진을 위에 띄워요'}</span>}
               {clips.map(l=><LayerBlock key={l.id} layer={l} project={project} scale={scale} readOnly={readOnly}
                 pause={pause} edit={()=>{pause();setEditing(l)}} apply={apply}/>)}
             </div>
-          })}
-          <div className="vr-head" data-help="playhead" ref={cursor}/>
-        </div>
+          </Fragment>
+        })}
+        <div className="vr-head" data-help="playhead" ref={cursor}/>
       </div>
     </div>
+    {library && <Library project={project} {...library} addScene={addScene??(()=>false)} addLayer={addLayer} close={()=>setLibrary(undefined)}/>}
+    {manage && <Dialog title="줄 추가" close={()=>setManage(false)}>
+      <p>같은 시간에 두 가지를 넣고 싶을 때 줄을 더해요. 작품 길이는 그대로예요.</p>
+      <div className="vr-choices">
+        {kinds.map(kind=>{
+          const row:Track={kind,lane:2}
+          const name=kind==='audio'?'소리':'화면'
+          return <div className="vr-row vr-track-choice" key={kind}>
+            <button className="tint" onClick={()=>{
+            if(!shown(kind)) setExtra([...extra,kind])
+            setReveal(row)
+            setManage(false)
+          }}>
+            {kind==='audio'?<Music size={19}/>:<Layers size={19}/>}
+            {shown(kind)?name+' 2 보기':name+' 줄 추가'}
+            </button>
+            {shown(kind) && <button className="outline" aria-label={name+' 2 삭제'} onClick={()=>{
+              if(!layers.some(l=>belongsTo(l,row))) return dropRow(row)
+              setManage(false)
+              setDeleting(row)
+            }}><Trash2 size={18}/>줄 삭제</button>}
+          </div>
+        })}
+      </div>
+      <p className="vr-note">줄 이름을 누르면 내 파일을, +를 누르면 기본 자료함을 열어요.</p>
+    </Dialog>}
+    {deleting && <Dialog title={trackName(deleting)+' 줄을 지울까요?'} close={()=>setDeleting(undefined)}>
+      <p>이 줄에 있는 자료 {layers.filter(l=>belongsTo(l,deleting)).length}개도 함께 지워져요. 되돌리기로 복구할 수 있어요.</p>
+      <div className="vr-actions">
+        <button className="outline" onClick={()=>setDeleting(undefined)}>취소</button>
+        <button className="danger" onClick={()=>dropRow(deleting)}>함께 삭제</button>
+      </div>
+    </Dialog>}
     {!practice && <>{[false,true].map(sound=>
       <input hidden key={String(sound)} ref={sound?audio:video} type="file"
         accept={sound?'audio/*,.wav,.mp3,.m4a,.ogg,.opus,.webm':'video/*,image/jpeg,image/png,image/webp'}
@@ -193,12 +311,12 @@ function LayerBlock({project,layer,scale,pause,readOnly,edit,apply}:Pick<Timelin
   const drag=useRef<{x:number;start?:number}>(null)
   const prevent=useRef(false)
   const sound=isAudio(layer)
-  const title=sound?'추가 소리':layer.media.kind==='image'?'겹친 사진':'겹친 영상'
+  const title=layer.name||(sound?'추가 소리':layer.media.kind==='image'?'겹친 사진':'겹친 영상')
   const [at,setAt]=useState<number>()
   const start=at??layer.start
   return <button data-help={sound?'audio-clip':'overlay-clip'} disabled={readOnly}
     style={{left:start*scale,width:layer.length*scale}}
-    aria-label={title+' '+seconds(start)+'부터 '+seconds(layer.length)+' 편집'}
+    aria-label={title+' '+seconds(start)+'부터 '+seconds(layer.length)+(layer.follow?' 장면과 함께 이동':'')+' 편집'}
     onPointerDown={e=>{
       if(!e.isPrimary || e.button!==0) return
       pause()
@@ -223,8 +341,8 @@ function LayerBlock({project,layer,scale,pause,readOnly,edit,apply}:Pick<Timelin
     }}
     onPointerCancel={()=>{drag.current=null;setAt(undefined)}}
     onClick={e=>{if(!prevent.current || !e.detail) edit()}}>
-    {sound?<Music size={17}/>:<img alt="" draggable={false} src={layer.media.thumb}/>}
-    <span>{at!=null?seconds(at):(layer.length*scale<136?'':title+' · ')+seconds(layer.length)}</span>
+    {sound?<Music size={17}/>:!layer.sticker && <img alt="" draggable={false} src={layer.media.thumb}/>}
+    <span>{at!=null?seconds(at):layer.name||(layer.length*scale<136?'':title+' · ')+seconds(layer.length)}</span>
   </button>
 }
 
