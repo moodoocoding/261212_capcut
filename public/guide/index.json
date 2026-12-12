@@ -1,6 +1,6 @@
 {
-  "appVersion": "0.2.2",
-  "capturedAt": "2026-12-12T09:58:21.619Z",
+  "appVersion": "0.3.0",
+  "capturedAt": "2026-12-12T11:44:37.469Z",
   "browser": "156.0.8078.79",
   "entries": [
     {
@@ -52,6 +52,114 @@
       "topic": "backup",
       "step": 3,
       "filename": "backup-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 1,
+      "filename": "bell-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 1,
+      "filename": "bell-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 2,
+      "filename": "bell-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 2,
+      "filename": "bell-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 3,
+      "filename": "bell-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 3,
+      "filename": "bell-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 4,
+      "filename": "bell-4-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 4,
+      "filename": "bell-4.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 5,
+      "filename": "bell-5-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 5,
+      "filename": "bell-5.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 6,
+      "filename": "bell-6-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "bell",
+      "step": 6,
+      "filename": "bell-6.jpg",
       "viewport": {
         "width": 1280,
         "height": 800
@@ -562,6 +670,96 @@
       }
     },
     {
+      "topic": "photos",
+      "step": 1,
+      "filename": "photos-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 1,
+      "filename": "photos-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 2,
+      "filename": "photos-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 2,
+      "filename": "photos-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 3,
+      "filename": "photos-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 3,
+      "filename": "photos-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 4,
+      "filename": "photos-4-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 4,
+      "filename": "photos-4.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 5,
+      "filename": "photos-5-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "photos",
+      "step": 5,
+      "filename": "photos-5.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
       "topic": "play",
       "step": 1,
       "filename": "play-1-p.jpg",
@@ -1030,6 +1228,78 @@
       }
     },
     {
+      "topic": "stickers",
+      "step": 1,
+      "filename": "stickers-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "stickers",
+      "step": 1,
+      "filename": "stickers-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "stickers",
+      "step": 2,
+      "filename": "stickers-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "stickers",
+      "step": 2,
+      "filename": "stickers-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "stickers",
+      "step": 3,
+      "filename": "stickers-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "stickers",
+      "step": 3,
+      "filename": "stickers-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "stickers",
+      "step": 4,
+      "filename": "stickers-4-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "stickers",
+      "step": 4,
+      "filename": "stickers-4.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
       "topic": "timeline",
       "step": 1,
       "filename": "timeline-1-p.jpg",
@@ -1096,6 +1366,78 @@
       "topic": "timeline",
       "step": 4,
       "filename": "timeline-4.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "timing",
+      "step": 1,
+      "filename": "timing-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "timing",
+      "step": 1,
+      "filename": "timing-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "timing",
+      "step": 2,
+      "filename": "timing-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "timing",
+      "step": 2,
+      "filename": "timing-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "timing",
+      "step": 3,
+      "filename": "timing-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "timing",
+      "step": 3,
+      "filename": "timing-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "timing",
+      "step": 4,
+      "filename": "timing-4-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "timing",
+      "step": 4,
+      "filename": "timing-4.jpg",
       "viewport": {
         "width": 1280,
         "height": 800
