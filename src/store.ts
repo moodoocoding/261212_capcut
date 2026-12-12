@@ -1,5 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import { duration, type Asset, type Project } from './types'
+import { maxBytes, tooLarge } from './media'
+import { checkVideos } from './layers'
+import { duration, uid, type Asset, type Project } from './types'
 import { projectAssets, separate } from './projectFiles'
 
 export { backup, restore } from './backup'
@@ -10,8 +12,10 @@ type Summary = Pick<Project, 'id' | 'name' | 'updated'> & {
   duration: number
   thumb: string
 }
+type Source = Pick<Asset, 'id' | 'kind' | 'duration'>
+type Saved = { info: Summary; edits: string; revision: number; sources?: Source[] }
 interface Works extends DBSchema {
-  projects: { key: string; value: { info: Summary; edits: string; revision: number } }
+  projects: { key: string; value: Saved }
   assets: { key: [string, string]; value: Asset }
 }
 
@@ -46,6 +50,58 @@ export async function listProjects(): Promise<Summary[]> {
   return items.map(item => item.info).sort((a,b) => b.updated - a.updated)
 }
 
+export class MissingMedia extends Error {
+  constructor(
+    readonly projectId: string, readonly locations: string[], readonly count: number,
+    readonly kinds: Asset['kind'][], readonly seconds: number,
+    readonly replace: (asset: Asset) => Promise<Project | MissingMedia>,
+  ) {
+    super('빠진 자료가 있어요.')
+  }
+}
+
+// A single source can be shared by several cuts and lanes. Ask for it once,
+// checking the end of the furthest cut, including its original offset.
+function missingMedia(project: Project, id: string, source: Source | undefined, count: number,
+  replace: MissingMedia['replace']) {
+  const locations: string[] = []
+  let kinds: Asset['kind'][] = source ? [source.kind] : ['image','video','audio']
+  let seconds = 0
+  project.scenes.forEach((s, i) => {
+    if (s.media?.id === id || s.news?.side?.id === id) {
+      kinds = kinds.filter(k => k !== 'audio')
+      if (s.media?.id === id) {
+        locations.push((i+1)+'번 장면')
+        seconds = Math.max(seconds, s.offset+s.length)
+      }
+      if (s.news?.side?.id === id) {
+        locations.push((i+1)+'번 장면 뉴스 옆 자료')
+        seconds = Math.max(seconds, Math.min(s.offset+s.length, source?.duration ?? Infinity))
+      }
+    }
+    if (s.voice?.id === id) {
+      kinds = kinds.filter(k => k === 'audio')
+      locations.push((i+1)+'번 장면 녹음')
+      const end = s.voiceOffset + (s.voiceLength ?? s.length)
+      seconds = Math.max(seconds, Math.min(end, source?.duration ?? Infinity))
+    }
+  })
+  for (const l of project.layers ?? []) {
+    if (l.media.id !== id) continue
+    if (l.sticker) kinds = kinds.filter(k => k === 'image')
+    const lane = !kinds.includes('audio') ? '화면' : kinds.length === 1 ? '소리' : '추가 자료'
+    locations.push(lane+' '+(l.lane ?? 1)+' · '+ +l.start.toFixed(2)+'초'+(l.name ? ' · '+l.name : ''))
+    seconds = Math.max(seconds, l.offset+l.length)
+  }
+  return new MissingMedia(project.id, locations, count, kinds, seconds, async asset => {
+    if (!kinds.includes(asset.kind)) throw Error('원래 자료와 같은 종류의 파일을 골라 주세요.')
+    if (asset.kind !== 'image' && asset.duration+1e-6 < seconds) {
+      throw Error('파일이 짧아요. '+ Math.ceil(seconds*100)/100+'초 이상인 파일을 골라 주세요.')
+    }
+    return replace(asset)
+  })
+}
+
 export async function loadProject(id: string): Promise<Project> {
   const tx = (await database()).transaction(['projects', 'assets'])
   const [record, files] = await Promise.all([
@@ -54,26 +110,47 @@ export async function loadProject(id: string): Promise<Project> {
     tx.done,
   ])
   if (!record) throw new Error('작품을 찾지 못했어요. 작품 목록을 다시 확인해 주세요.')
-  const assets = new Map(files.map(asset => [asset.id, asset]))
+  const result = hydrate(record, new Map(files.map(asset => [asset.id, asset])), false)
+  if (result instanceof MissingMedia) throw result
+  return result
+}
+
+function hydrate(record: Saved, assets: Map<string, Asset>, copy: boolean): Project | MissingMedia {
+  const missing = new Set<string>()
   const project:Project = JSON.parse(record.edits, (key, value) => {
     if (!['media', 'side', 'voice'].includes(key)) return value
     const asset = assets.get(value)
-    if (!asset) throw new Error('빠진 자료가 있어요. 편집용 백업을 불러와 주세요.')
-    return asset
+    if (asset?.blob?.size) return asset
+    missing.add(value)
+    return {id: value} // Keep every reference for the report, never open this partial project.
   })
+  if (missing.size) {
+    const [key] = missing
+    return missingMedia(project, key, record.sources?.find(s => s.id === key), missing.size,
+      async asset => {
+        const next = new Map(assets).set(key, asset)
+        const bytes = [...next.values()].reduce((sum, a) => sum+(a.blob?.size ?? 0), 0)
+        if (bytes > maxBytes) throw Error(tooLarge)
+        if (!await remainingSpace(bytes)) throw Error('복구본을 저장할 공간이 부족해요. 여유 공간을 만들고 다시 골라요.')
+        return hydrate(record, next, true)
+      })
+  }
   // Migrate only the deserialized copy. Reading a project must not replace
   // the last good save, even when another tab has opened it read-only.
   for (const layer of project.layers ?? []) {
-    layer.lane ??= 1
+    if (layer.lane === undefined) layer.lane = 1
     layer.follow ??= false
   }
   projectAssets(project)
-  return project
+  if (!copy) return project
+  checkVideos({...project, layers: []}, project)
+  return {...project, id: uid(), updated: Date.now(), name: project.name.slice(0,96)+' 복구본'}
 }
 
 async function commitProject(project: Project) {
   const { id, name, updated, scenes } = project
   const { edits, assets } = separate(project)
+  const sources = [...assets.values()].map(({id, kind, duration}) => ({id, kind, duration}))
   const info = {
     id, name, updated, count: scenes.length, duration: duration(project),
     thumb: scenes[0].media?.thumb || scenes[0].news?.side?.thumb || '',
@@ -90,7 +167,7 @@ async function commitProject(project: Project) {
       if (!assets.delete(key[1])) writes.push(files.delete(key))
     }
     for (const [key, asset] of assets) writes.push(files.add(asset, [id, key]))
-    writes.push(works.put({ info, edits, revision: (previous?.revision ?? 0) + 1 }, id))
+    writes.push(works.put({ info, edits, sources, revision: (previous?.revision ?? 0) + 1 }, id))
     await Promise.all([...writes, tx.done])
   } catch (e) {
     try { tx.abort() } catch { /* already aborted */ }
