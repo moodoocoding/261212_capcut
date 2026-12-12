@@ -1,0 +1,113 @@
+.ed-tools {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 11px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ed-tools button { padding-inline: 7px }
+.ed-tools .danger { color: #ad2941; background: #fff4f6 }
+.ed-tools p, .ed-heading span, .ed-script span { color: var(--muted); margin: 0; font-weight: 500 }
+.ed-field, .ed-caption-grid { display: grid; align-content: start; gap: 7px; min-width: 0 }
+.ed-field { font-weight: 730 }
+.ed-caption-grid { gap: 13px }
+.ed-tools .ed-field textarea, .ed-tools .ed-field input { font-weight: 510 }
+.ed-tools .ed-field textarea { display: block; line-height: 1.42 }
+.ed-tools .ed-field textarea::placeholder { color: var(--muted) }
+.ed-heading { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-weight: 740 }
+.ed-heading b { color: var(--blue); background: var(--pale); border-radius: 8px; padding: 3px 10px }
+.ed-heading span { font-size: 15px }
+.ed-line { padding-top: 13px; border-top: 1px solid var(--line) }
+.ed-choices, .ed-actions, .ed-mark, .ed-duration, .ed-volume, .ed-palette {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.ed-actions { grid-template-columns: 72px minmax(0, 1fr) }
+.ed-caption-actions { grid-template-columns: 1fr 1.28fr }
+.ed-tools button[aria-pressed=true] {
+  border-color: var(--blue);
+  background: var(--pale);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.ed-chip {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--ink);
+  color: white;
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 770;
+}
+.ed-yellow { color: #ffda4e }
+.ed-white { background: #f3f5f8; color: var(--ink) }
+.ed-blue { background: var(--blue) }
+.ed-intro { display: grid; justify-items: center; padding: 15px 3px 10px; gap: 10px; text-align: center }
+.ed-intro > svg {
+  box-sizing: content-box;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--pale);
+  color: var(--blue);
+}
+.ed-intro strong { font-size: 19px }
+.ed-timing { background: #f5f8fd; color: var(--muted); font-size: 15px }
+.ed-timing span { margin-left: auto; color: var(--blue) }
+.ed-timing[aria-expanded=true] svg:last-child { transform: rotate(180deg) }
+.ed-script { padding: 0; margin: 0; max-height: 180px; overflow-y: auto; list-style: none; font-weight: 650 }
+.ed-script li { display: grid; gap: 4px; padding-block: 8px; border-bottom: 1px solid var(--line) }
+.ed-tools .ed-warn { color: #874309; background: #fff6e6; padding: 11px; border-radius: 12px }
+.ed-warn button { margin-left: 4px }
+.ed-choices button { gap: 5px }
+.ed-mark { grid-template-columns: 1.5fr 48px 1fr 48px; gap: 6px; text-align: center }
+.ed-mark button, .ed-duration button, .ed-palette button { padding: 0 }
+.ed-mark strong { white-space: nowrap; font-weight: 670 }
+.ed-duration { grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 13px }
+.ed-volume { grid-template-columns: minmax(0, 1fr) 106px; gap: 15px }
+.ed-track { position: relative; height: 13px; margin: 5px; background: var(--line); border-radius: 8px }
+.ed-track span { position: absolute; height: 100%; border-radius: 8px; background: var(--blue) }
+.ed-track i { position: absolute; height: 27px; top: -7px; width: 4px; margin-left: -2px; border-radius: 8px; background: #e54155; box-shadow: 0 0 0 2px white }
+.ed-palette { gap: 6px }
+.ed-palette span { width: 31px; height: 31px; border-radius: 50% }
+.ed-recorder {
+  border: 0;
+  padding: 22px;
+  border-radius: 21px;
+  max-height: 88dvh;
+  width: min(92%, 400px);
+  color: var(--ink);
+  box-shadow: 0 18px 80px #07193330;
+}
+.ed-recorder::backdrop { background: #0a1b3c70 }
+.ed-recorder > div { gap: 13px }
+.ed-recorder strong { font-size: 20px }
+.ed-recorder audio, .ed-recorder progress { width: 100%; min-width: 0; accent-color: #bb1634 }
+.ed-left { display: flex; align-items: center; gap: 7px; color: #ad2941; font-size: 18px }
+@container (max-width: 325px) {
+  .ed-palette { grid-template-columns: repeat(3, 1fr); grid-auto-flow: row }
+  .ed-choices button { padding-inline: 1px }
+}
+@container (max-width: 286px) {
+  .ed-mark { grid-template-columns: 1fr 48px 1fr 48px; gap: 3px }
+  .ed-mark strong { font-size: 14px }
+  .ed-caption-actions { grid-auto-flow: row; grid-template-columns: 1fr }
+  .ed-timing { flex-wrap: wrap; gap: 4px }
+  .ed-timing > svg:first-child { display: none }
+}
+@container (min-width: 560px) {
+  .ed-caption-grid { grid-template-columns: 1fr 1fr; align-items: end; gap: 13px 18px }
+  .ed-caption-grid textarea { max-height: 120px }
+  .ed-mark { grid-template-columns: 1fr 68px 1fr 68px }
+}
