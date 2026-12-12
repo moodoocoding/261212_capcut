@@ -72,7 +72,9 @@ async function capture(portrait){
         box-shadow:0 0 0 2px white,0 0 0 9999px #11254d55`
       const label=document.createElement('strong')
       label.textContent=String(number)
-      label.style.cssText=`position:absolute;left:${x<36?2:-24}px;top:${y<36?-6:-27}px;
+      // The top-left button starts with text on portrait tablets. Keep it readable.
+      const labelTop=y>=36?-27:x<36?height-6:-6
+      label.style.cssText=`position:absolute;left:${x<36?2:-24}px;top:${labelTop}px;
         width:36px;height:36px;display:grid;place-items:center;border:3px solid white;border-radius:50%;
         font-size:22px;font-weight:850;background:#ffbb19;color:#182748`
       ring.append(label)
@@ -343,7 +345,7 @@ async function capture(portrait){
   const aliasDelete=page.getByRole('dialog',{name:'이어서 만들기'}).getByRole('button',{name:'운동장 소식 삭제'})
   await shot('cleanup',1,aliasDelete)
   await aliasDelete.click()
-  await shot('cleanup',2,button('취소'))
+  await shot('cleanup',2,button('작품 지우기'))
   await press('취소')
   await page.close()
   page=await freshPage()
