@@ -1,7 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react'
 import {Archive, Download, Pencil, RotateCcw} from 'lucide-react'
 import {listProjects, backup, remainingSpace} from '../store'
-import {exportVideo} from '../export'
 import {captionConflict} from '../edit'
 import {duration, type Caption, type Project} from '../types'
 import {availableName} from './session'
@@ -113,6 +112,7 @@ export function Exporter({project:p,close,help,fix}:Props & {fix:(index:number,c
     progress(0)
     try {
       if (!await remainingSpace(mb*2e6)) throw Error('여유 공간이 부족해요. 자료를 줄이거나 공간을 확보해요.')
+      const {exportVideo}=await import('../export')
       const blob=await exportVideo(p,progress,controller.signal)
       if (!controller.signal.aborted) setResult(blob)
     } catch(err) {

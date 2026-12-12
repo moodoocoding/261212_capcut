@@ -40,30 +40,47 @@ export async function prepareMask(source:HTMLVideoElement,signal:AbortSignal){
   canvas.width=source.videoWidth
   canvas.height=source.videoHeight
   const ctx=canvas.getContext('2d')!
+  // Keep the exact source frame paired with its mask even when inference lags.
+  // Only the detector needs a small input. Never return the unmasked snapshot.
+  const snapshot=document.createElement('canvas')
+  snapshot.width=canvas.width
+  snapshot.height=canvas.height
+  const full=snapshot.getContext('2d')!
+  const input=document.createElement('canvas')
+  const scale=Math.min(1,320/Math.max(canvas.width,canvas.height))
+  input.width=Math.max(1,Math.round(canvas.width*scale))
+  input.height=Math.max(1,Math.round(canvas.height*scale))
+  const small=input.getContext('2d')!
   let frameDone:()=>void
-  detector.onResults(({image,segmentationMask})=>{
+  detector.onResults(({segmentationMask})=>{
     ctx.globalCompositeOperation='copy'
-    ctx.drawImage(segmentationMask,0,0)
+    ctx.drawImage(segmentationMask,0,0,canvas.width,canvas.height)
     ctx.globalCompositeOperation='source-in'
-    ctx.drawImage(image,0,0)
+    ctx.drawImage(snapshot,0,0)
     frameDone()
   })
-  const frame=async()=>{
+  const frame=async(timeoutMs=1800)=>{
     signal.throwIfAborted()
+    full.drawImage(source,0,0,canvas.width,canvas.height)
+    small.drawImage(snapshot,0,0,input.width,input.height)
     let timeout=0
     const processed=new Promise<void>((resolve,reject)=>{
       frameDone=resolve
-      timeout=window.setTimeout(reject,1800)
+      timeout=window.setTimeout(reject,timeoutMs)
     })
-    try{ await Promise.all([detector.send({image:source}),processed]) }
+    try{ await Promise.all([detector.send({image:input}),processed]) }
     finally{clearTimeout(timeout)}
     return canvas
   }
-  try{
-    await frame()
+  async function fastEnough(count:number){
     const start=performance.now()
-    for(let i=0;i<4;i++) await frame()
-    if(performance.now()-start>4000/15) throw Error('인물 분리가 느려요.')
+    for(let i=0;i<count;i++) await frame()
+    return performance.now()-start<=count*1000/15
+  }
+  try{
+    // Allow the one-time model load, then retest a slow start over a longer sample.
+    await frame(4000)
+    if(!await fastEnough(4) && !await fastEnough(12)) throw Error('인물 분리가 느려요.')
   }catch(err){
     await detector.close()
     throw err

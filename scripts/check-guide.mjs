@@ -129,7 +129,7 @@ try {
   await passed()
   await practice(/뉴스 꾸미기/)
   await button(/옆 자료 넣기/).click()
-  await guide.getByLabel('뉴스 제목').fill('운동장 소식')
+  await guide.getByRole('textbox', {name:'뉴스 제목', exact:true}).fill('운동장 소식')
   await passed()
   await practice(/뉴스 촬영/)
   await button(/스튜디오에서 찍기/).click()

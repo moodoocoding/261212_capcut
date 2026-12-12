@@ -7,3 +7,6 @@ coverage/
 .vercel/
 .scratch/
 *.local
+
+# Local projects include original media.
+*.vroom

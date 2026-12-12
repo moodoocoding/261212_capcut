@@ -6,7 +6,7 @@ export type Help = (topic: Topic) => void
 export const message = (err: unknown) => err instanceof Error && /[가-힣]/.test(err.message) ? err.message : '열 수 없어요. 파일과 기기 공간을 확인하고 다시 시도해요.'
 export const date = (ms:number) => new Date(ms).toLocaleString('ko-KR', {month:'short', day:'numeric',hour:'numeric',minute:'2-digit'})
 export const clock = (sec:number) => [Math.floor(sec/60),Math.floor(sec%60)].map(n => String(n).padStart(2,'0')).join(':')
-export const safeName = (name:string) => name.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, '') || '우리반 영상'
+export const safeName = (name:string) => name.trim().replace(/[<>:"/\\|?*\p{Cc}]/gu, '_').replace(/[. ]+$/, '') || '우리반 영상'
 
 type DialogProps = {
   title:string; close?:()=>void; children:ReactNode; wide?:boolean; guide?:()=>void

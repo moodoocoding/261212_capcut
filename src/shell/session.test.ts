@@ -2,6 +2,7 @@ import {expect, test} from 'vitest'
 import {newsScene} from '../newsRender'
 import {newScene, newProject, newCaption} from '../types'
 import {Session, availableName, Saves} from './session'
+import {safeName} from './common'
 
 test('옮긴 장면과 함께 자막도 움직이고, 빼기를 되돌리면 재생 위치도 돌아온다', () => {
   const title = {...newScene(), label: '제목'}
@@ -72,4 +73,9 @@ test('자막 1,000개가 있는 뉴스에 수첩 문장을 더 넣어도 백업 
   const work = new Session(newProject('뉴스', [scene]))
   expect(() => work.update({...scene,captions:[...scene.captions,newCaption('수첩 문장', 4)]})).toThrow('1,000')
   expect(work.project.scenes[0].captions).toHaveLength(1000)
+})
+
+test('발표 파일 이름에 한글은 남기고 경로 문자와 제어 문자를 바꾼다', () => {
+  expect(safeName(' 학교/뉴스:5학년\n방송\u0085본. ')).toBe('학교_뉴스_5학년_방송_본')
+  expect(safeName(' ... ')).toBe('우리반 영상')
 })

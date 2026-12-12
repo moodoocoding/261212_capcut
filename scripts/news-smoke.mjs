@@ -20,6 +20,45 @@ try{
   await expect(blocked.getByRole('button',{name:'녹화',exact:true})).toHaveCount(0)
   await expect(blocked.locator('dialog').getByRole('button',{name:'내 영상 넣기'})).toBeVisible()
   await blocked.close()
+  // A slow start can recover. A sustained shortfall must keep recording disabled.
+  // Only the detector timings are simulated here. The last case runs the real model.
+  for(const slowStartOnly of [true,false]){
+    const test=await browser.newPage({serviceWorkers:'block'})
+    await test.addInitScript(recover=>{
+      window.SelfieSegmentation=class {
+        frames=0
+        mask=document.createElement('canvas')
+        setOptions(){}
+        onResults(callback){this.callback=callback}
+        async send({image}){
+          const ms=recover && ++this.frames>5 ? 20 : 85
+          await new Promise(resolve=>setTimeout(resolve,ms))
+          this.callback({image,segmentationMask:this.mask})
+        }
+        close(){}
+      }
+    },slowStartOnly)
+    await test.goto(origin)
+    for(const action of ['start-news','studio-blue','news-camera']){
+      await test.locator('[data-help='+action+']').click()
+    }
+    const record=test.getByRole('button',{name:'녹화',exact:true})
+    const alert=test.locator('dialog [role=alert]')
+    await record.or(alert).waitFor({timeout:9000})
+    if(slowStartOnly){
+      expect(await record.isVisible(),'시작할 때만 느린 기기는 다시 확인한 뒤 녹화할 수 있어야 해요.').toBe(true)
+    }else{
+      await expect(alert).toContainText('인물 분리')
+      await expect(record).toHaveCount(0)
+      const chooser=test.waitForEvent('filechooser',{timeout:5000})
+      await test.locator('dialog').getByRole('button',{name:'내 영상 넣기'}).click()
+      await (await chooser).setFiles(fileURLToPath(new URL('../public/examples/practice.mp4',import.meta.url)))
+      await expect(test.locator('[data-help=news-main]')).toBeVisible()
+      await expect(test.getByRole('button',{name:'내 영상 전체 화면',exact:true})).toBeVisible()
+    }
+    await test.close()
+  }
+  console.log('일시적인 지연, 지속적인 지연 시 녹화 차단과 기존 영상 가져오기 확인')
   const page=await browser.newPage({viewport:{width:1280,height:800}})
   const offsite=[]
   page.on('request',request=>{
@@ -68,6 +107,9 @@ try{
   await expect(page.getByRole('img',{name:'옆 자료'})).toBeVisible()
   await checkTracks(0)
   await control('news-camera').click()
+  const alert=page.locator('dialog [role=alert]')
+  await button('녹화').or(alert).waitFor({timeout:10000})
+  if(await alert.isVisible()) throw Error(await alert.innerText())
   await button('녹화').click()
   await button('끝내기').waitFor()
   await page.waitForTimeout(1300)
