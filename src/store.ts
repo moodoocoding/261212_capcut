@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { duration, type Asset, type Project } from './types'
-import { separate } from './projectFiles'
+import { projectAssets, separate } from './projectFiles'
 
 export { backup, restore } from './backup'
 export { readAsset } from './media'
@@ -55,12 +55,20 @@ export async function loadProject(id: string): Promise<Project> {
   ])
   if (!record) throw new Error('작품을 찾지 못했어요. 작품 목록을 다시 확인해 주세요.')
   const assets = new Map(files.map(asset => [asset.id, asset]))
-  return JSON.parse(record.edits, (key, value) => {
+  const project:Project = JSON.parse(record.edits, (key, value) => {
     if (!['media', 'side', 'voice'].includes(key)) return value
     const asset = assets.get(value)
     if (!asset) throw new Error('빠진 자료가 있어요. 편집용 백업을 불러와 주세요.')
     return asset
   })
+  // Migrate only the deserialized copy. Reading a project must not replace
+  // the last good save, even when another tab has opened it read-only.
+  for (const layer of project.layers ?? []) {
+    layer.lane ??= 1
+    layer.follow ??= false
+  }
+  projectAssets(project)
+  return project
 }
 
 async function commitProject(project: Project) {

@@ -139,6 +139,67 @@ try {
   assert.deepEqual(deleted, [1, '과학 2', true, true])
   console.log('T10 한 작품만 삭제 통과')
 
+  const tracks = await first.evaluate(async () => {
+    const { placeLayer } = await import('/src/layers.ts')
+    const photo = project.scenes[0].media
+    const sound = project.scenes[2].voice
+    const p = { ...project, id: crypto.randomUUID(), layers: [] }
+    for (const media of [photo, sound, photo, sound]) {
+      p.layers.push(placeLayer(p, media, 1, {
+        follow: p.layers.length >= 2, sticker: media === photo,
+        name: media === photo ? '새싹' : '시작 종', credit: '우리반 영상실 1판'
+      }))
+    }
+    const describe = copy => copy.layers.map(l =>
+      [l.media.kind, l.lane, l.start, l.follow, l.name, l.sticker, l.credit])
+    await saveProject(p)
+    const saved = await loadProject(p.id)
+    const file = await backup(saved)
+    const length = new DataView(await file.slice(0, 4).arrayBuffer()).getUint32(0)
+    const { version } = JSON.parse(await file.slice(36, 36 + length).text())
+    const copy = await restore(file)
+    await deleteProject(p.id)
+    return { version, local: describe(saved), portable: describe(copy) }
+  })
+  const materials = [
+    ['image',1,1,false,'새싹',true,'우리반 영상실 1판'],
+    ['audio',1,1,false,'시작 종',false,'우리반 영상실 1판'],
+    ['image',2,1,true,'새싹',true,'우리반 영상실 1판'],
+    ['audio',2,1,true,'시작 종',false,'우리반 영상실 1판'],
+  ]
+  assert.deepEqual(tracks, { version: 2, local: materials, portable: materials })
+  console.log('TL-04 두 화면과 두 소리의 줄, 장면 연결, 출처를 작업과 2판 백업에 보존')
+
+  const old = await first.evaluate(async () => {
+    const { makeLayer } = await import('/src/layers.ts')
+    const p = { ...project, id: crypto.randomUUID(), layers: [
+      makeLayer(project, project.scenes[0].media, 1),
+      makeLayer(project, project.scenes[2].voice, 2),
+    ] }
+    await saveProject(p)
+    const file = await backup(p)
+    const header = new DataView(await file.slice(0, 4).arrayBuffer())
+    const end = 36 + header.getUint32(0)
+    const data = JSON.parse(await file.slice(36, end).text())
+    // A version 1 file has no lane or follow fields. Reuse only synthetic local media.
+    const withHeader = async version => {
+      const meta = new TextEncoder().encode(JSON.stringify({ ...data, version }))
+      const hash = await crypto.subtle.digest('SHA-256', meta)
+      header.setUint32(0, meta.length)
+      return new Blob([header, hash, meta, file.slice(end)])
+    }
+    const copy = await restore(await withHeader(1))
+    data.project.layers[0].lane = 3
+    const invalid = await restore(await withHeader(2)).then(() => false, () => true)
+    const describe = work => work.layers.map(l => [l.lane, l.follow, l.start])
+    const local = await loadProject(p.id)
+    await deleteProject(p.id)
+    return { local: describe(local), portable: describe(copy), invalid }
+  })
+  const fixed = [[1,false,1],[1,false,2]]
+  assert.deepEqual(old, { local: fixed, portable: fixed, invalid: true })
+  console.log('TL-04 기존 기기 저장본과 1판 백업의 시각을 유지하고 잘못된 줄 번호는 거절')
+
 } finally {
   await context.close()
   await server.close()

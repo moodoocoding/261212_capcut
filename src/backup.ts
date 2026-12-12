@@ -82,7 +82,7 @@ function readScene(value: unknown, resolve: Resolve): Scene {
     news: s.news === undefined ? undefined : readNews(s.news, length, resolve),
   }
 }
-function readProject(value: unknown, assets: Map<string, Asset>): Project {
+function readProject(value: unknown, assets: Map<string, Asset>, version: 1|2): Project {
   const p = object(value)
   const name = str(p.name, 100)
   check(name.trim() && Array.isArray(p.scenes) && p.scenes.length > 0 && p.scenes.length <= limit)
@@ -102,10 +102,16 @@ function readProject(value: unknown, assets: Map<string, Asset>): Project {
     const l = object(item)
     const media = resolve(l.media, assets.get(str(l.media))?.kind === 'audio')
     check(media)
+    const lane = version === 1 || l.lane === undefined ? 1 : l.lane
+    check(lane === 1 || lane === 2)
     return {
       id: uid(), media, start: number(l.start, maxDuration), length: number(l.length, maxDuration),
       offset: number(l.offset, 86400), volume: number(l.volume), size: number(l.size),
       position: choice(l.position, ['tl','tr','bl','br','center']),
+      lane, follow: version === 2 && l.follow !== undefined && flag(l.follow),
+      name: version === 1 || l.name === undefined ? undefined : str(l.name),
+      sticker: version === 2 && l.sticker !== undefined && flag(l.sticker),
+      credit: version === 1 || l.credit === undefined ? undefined : str(l.credit),
     }
   })
   check(referenced.size === assets.size)
@@ -143,7 +149,7 @@ export async function backup(project: Project) {
     files.push({ id, size: blob.size, hash: await checksum(blob) })
     blobs.push(blob)
   }
-  const metadata = new Blob([JSON.stringify({ version: 1, project: JSON.parse(edits), files })])
+  const metadata = new Blob([JSON.stringify({ version: 2, project: JSON.parse(edits), files })])
   check(metadata.size <= maxMetadata)
   const header = new DataView(new ArrayBuffer(4))
   header.setUint32(0, metadata.size)
@@ -158,7 +164,7 @@ export async function restore(file: Blob): Promise<Project> {
     const metadata = file.slice(36, length + 36)
     check((await digest(metadata)).every((byte, i) => byte === header.getUint8(4+i)))
     const data = object(JSON.parse(await metadata.text()))
-    check(data.version === 1 && Array.isArray(data.files) && data.files.length <= limit * 5)
+    check((data.version === 1 || data.version === 2) && Array.isArray(data.files) && data.files.length <= limit * 5)
     const assets = new Map<string, Asset>()
     let start = length + 36
     for (const value of data.files) {
@@ -172,7 +178,7 @@ export async function restore(file: Blob): Promise<Project> {
       start += size
     }
     check(start === file.size)
-    return readProject(data.project, assets)
+    return readProject(data.project, assets, data.version)
   } catch {
     throw new Error(invalid)
   }
