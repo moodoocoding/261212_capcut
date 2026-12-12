@@ -175,6 +175,8 @@ async function layeredNews() {
   first.length = 2
   first.captions = [{...newCaption('달려라, 우리 반!', 1.4, .6), position:'top'}]
   const project = newProject('운동회 소식', splitScene(first, 1))
+  // A student can also enter the second caption's local end directly.
+  project.scenes[1].captions[0].to = .4
   const image = async (sticker: boolean) => {
     const canvas = document.createElement('canvas')
     canvas.width = 160
@@ -290,6 +292,11 @@ export async function saveLayers() {
   const ctx = canvas.getContext('2d')!
   const frames = []
   try {
+    // Wait for Chromium to decode the first frame before seeking.
+    await new Promise((resolve,reject) => {
+      video.onloadeddata = resolve
+      video.onerror = reject
+    })
     for (const time of [.11,.21,.61,1.21,1.41,1.81]) {
       await new Promise((resolve,reject) => {
         video.onseeked = resolve

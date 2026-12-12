@@ -112,8 +112,11 @@ export function drawFrame(ctx: Context, scenes: Scene[], index: number, time: nu
     if (picture) contain(ctx, picture, layer)
   }
   if (scene.news) drawGraphics(ctx, scene.news, time, scene.length)
+  // Match the span boundary tolerance when converting project time back
+  // to a local time (e.g. 1.4 - 1 falls just short of a typed 0.4).
+  const at = time + 1e-7
   for (const item of scene.captions) {
-    if (item.text.trim() && time >= item.from && time < item.to) caption(ctx, item, !!scene.news)
+    if (item.text.trim() && at >= item.from && at < item.to) caption(ctx, item, !!scene.news)
   }
   // Keep the selected scene visible when navigation lands right on the cut.
   if (paused && (time === 0 || time === scene.length)) return
