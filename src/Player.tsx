@@ -31,7 +31,7 @@ function waitFor(media: HTMLMediaElement, event: string, signal: AbortSignal) {
 
 // Reuse the active scene's elements across paused seeks and caption edits.
 class Preview {
-  private sources = new Map<string, {asset: Asset, element: Source}>()
+  private sources = new Map<string, {asset: Asset, element: Source, firstFrame: boolean}>()
 
   async load(key: string, asset: Asset | undefined, time: number, volume: number, signal: AbortSignal) {
     let source = this.sources.get(key)
@@ -44,7 +44,7 @@ class Preview {
       const element = document.createElement(asset.kind === 'image' ? 'img' : asset.kind)
       if (element instanceof HTMLVideoElement) element.playsInline = true
       element.src = URL.createObjectURL(asset.blob)
-      source = { asset, element }
+      source = { asset, element, firstFrame: asset.kind === 'video' }
       this.sources.set(key, source)
     }
     const {element} = source
@@ -57,7 +57,12 @@ class Preview {
       if (element.readyState < 1) await waitFor(element, 'loadedmetadata', signal)
       signal.throwIfAborted()
       const target = Math.min(time, asset.duration - .001)
-      if (Math.abs(element.currentTime - target) > .001) element.currentTime = Math.max(0, target)
+      // A detached video can report HAVE_ENOUGH_DATA before Chromium decodes
+      // its first frame. Seek once even when the requested position is zero.
+      if (source.firstFrame || Math.abs(element.currentTime - target) > .001) {
+        element.currentTime = Math.max(0, target)
+        source.firstFrame = false
+      }
       if (element.seeking) await waitFor(element, 'seeked', signal)
       if (element.readyState < 2) await waitFor(element, 'canplay', signal)
     }
