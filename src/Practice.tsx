@@ -2,8 +2,8 @@ import {useEffect, useRef, useState} from 'react'
 import {ArrowLeft, Image as ImageIcon, Lightbulb, Pause, Play, RotateCcw} from 'lucide-react'
 import {NewsPanel} from './NewsPanel'
 import {newsScene} from './newsRender'
-import {splitScene} from './edit'
-import {newCaption,newProject, newScene, uid, type Asset, type Scene, type Project} from './types'
+import {splitScene,trimScene,type CutRange} from './edit'
+import {newCaption,newProject, newScene, uid, type Asset, type Scene, type Project, type Layer} from './types'
 import {Timeline} from './shell/Timeline'
 import {readAsset} from './media'
 import {Player} from './Player'
@@ -65,6 +65,8 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
   const [message,notify]=useState('')
   const [hint,help]=useState(false)
   const [stage,advance]=useState(0)
+  const [draft,setDraft]=useState<CutRange>()
+  const [originals,setOriginals]=useState<Layer[]>([])
   const [copies,setCopies]=useState(['학교 뉴스','운동장 소식 사본'])
   const [saved,save]=useState<Project>()
   const [fade,chooseFade]=useState(false)
@@ -92,11 +94,12 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
     notify('')
     set(project)
   }
-  function update(next:Scene){
+  function update(next:Scene,onCommit?:()=>void){
     play(false)
     notify('')
     if(id==='split') return notify('‘여기서 나누기’를 눌러요. 남길 구간을 골랐다면 ‘전체 사용’으로 돌아가요.')
     set(prev=>({...prev,scenes:prev.scenes.map((s,i)=>i===prev.index?next:s),time:Math.min(next.length,prev.time)}))
+    onCommit?.()
   }
   function split(){
     if(id!=='split') return notify('나누기는 목록의 ‘나누기와 복구’에서 연습해요.')
@@ -110,6 +113,12 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
   function tools(tab:'cut'|'captions'|'media'|'sound'){
     const explain=()=>notify('다른 도구는 목록에서 따로 연습할 수 있어요.')
     return <Tools {...controls} tab={tab} preview={preview} practice only maxLength={180}
+      draft={draft} setDraft={setDraft} applyCut={()=>{
+        if (!draft) return
+        update(trimScene(scene,draft.from,draft.to))
+        setDraft(undefined)
+        seek(0)
+      }}
       split={split} add={explain} replace={explain} remove={explain} addNews={explain}
       addTitle={()=>p.scenes.length===1?change({...p,scenes:[first,newScene()],index:1,time:0}):explain()}/>
   }
@@ -163,9 +172,10 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
         </>,'',first===photo&&photo.length===6)
       }
       case 'transition':
-        if(stage===0) return task(0,'장면 사이의 전환을 눌러요.',<div className="vg-scenes">
-          <img alt="학교" src="/examples/school.webp"/>{action('전환',()=>advance(1),'tint')}
-          <img alt="이어달리기" src={data.photo.thumb}/></div>)
+        if(stage===0) return task(0,'첫 장면을 골랐어요. 위의 ‘전환’을 눌러요.',<>
+          {action('전환',()=>advance(1),'tint')}
+          <div className="vg-scenes"><img alt="학교" src="/examples/school.webp"/>
+            <img alt="이어달리기" src={data.photo.thumb}/></div></>)
         return task(fade?2:1,'‘천천히 바꾸기’를 골라 적용해요.',<>
           <button className="outline" aria-pressed={!fade} onClick={()=>chooseFade(false)}>바로 잇기</button>
           <button className="outline" aria-pressed={fade} onClick={()=>chooseFade(true)}>천천히 바꾸기</button>
@@ -174,15 +184,25 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
             if(!fade) notify('바로 잇기는 한 번에 바뀌어요. 천천히 바꾸기를 골라 봐요.')
           })}</>,'',first.fade)
       case 'timeline': {
-        const picture=p.layers?.some(l=>l.media.kind!=='audio')
-        const music=p.layers?.some(l=>l.media.kind==='audio')
+        const pictures=p.layers?.filter(l=>l.media.kind!=='audio')??[]
+        const music=p.layers?.filter(l=>l.media.kind==='audio')??[]
+        const adjusted=pictures.some(l=>originals.some(o=>o.id===l.id && (o.size!==l.size || o.position!==l.position)))
+        const moved=music.some(l=>originals.some(o=>o.id===l.id && o.start!==l.start))
+        const step=!stage?0:!pictures.length?1:!adjusted?2:3
+        const goal=['시간 눈금을 눌러 빨간 막대를 옮겨요.','‘영상 겹치기’로 예제 사진을 올려요.',
+          '보라색 막대를 눌러 사진의 위치나 크기를 바꾸고 적용해요.',
+          music.length?'초록색 막대를 끌거나 눌러 시작 시간을 바꿔요.':'‘소리 넣기’로 효과음을 넣어요.'][step]
         const explain=()=>notify('이번에는 영상 겹치기와 소리 넣기를 해 봐요.')
-        return task(!stage?0:!picture?1:3,'눈금을 누른 다음, 영상 겹치기와 소리 넣기를 해 봐요.',
+        return task(step,goal,
           <Timeline project={p} playing={playing} head={head} pause={()=>play(false)} notify={notify}
             practice={async audio=>audio?readAsset(await (await fetch('/examples/chime.wav')).blob()):data.school}
             select={()=>seek(0)} readOnly={false} move={explain} transition={explain} add={explain} remove={explain}
-            help={()=>review(0)} seek={at=>{advance(1);seek(at)}} apply={(layers,time)=>{change({...p,layers,time});return true}}/>,
-          !stage?'ruler':!picture?'add-overlay':'add-audio',!!(picture&&music&&stage))
+            help={()=>review(step)} seek={at=>{if(at!==p.time) advance(1);seek(at)}} apply={(layers,time)=>{
+              setOriginals(layers.map(l=>originals.find(o=>o.id===l.id)??l))
+              change({...p,layers,time})
+              return true
+            }}/>,
+          ['ruler','add-overlay','overlay-clip',music.length?'audio-clip':'add-audio'][step],step===3 && moved)
       }
       case 'sound':
         return task(scene.voice?5:1,'예제 녹음을 넣고 촬영 소리를 절반 이하로 낮춰요.',

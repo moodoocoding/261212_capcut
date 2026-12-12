@@ -116,8 +116,12 @@ async function capture(portrait){
   }
   await insert('overlay','school.webp')
   await shot('timeline',3,'overlay-clip')
+  await click('overlay-clip')
+  await press('왼쪽 위')
+  await click('layer-apply')
   await insert('audio','chime.wav')
-  await shot('timeline',4,'add-audio')
+  await shot('timeline',4,'audio-clip')
+  await click('undo')
   await click('undo')
   await click('undo')
   await shot('cut',1,seek)

@@ -55,28 +55,31 @@ function Backup({project,help}:Pick<Props,'project'|'help'>) {
   </div>
 }
 
-export function Finish({project,close,help,home,saved,error,flush}:Props & {
+export function Finish({project,close,help,home,saved,error,flush,savingCut}:Props & {
+  savingCut:boolean
   home:()=>void; saved:number; error:string; flush:(p:Project)=>Promise<boolean|undefined>
 }) {
-  const [phase,setPhase]=useState<'check'|'writing'|'done'|'failed'>(error?'failed':'check')
+  const [step,setPhase]=useState<'check'|'writing'|'done'|'failed'|'auto'>(savingCut?'auto':error?'failed':'check')
+  const phase=step==='auto' ? (error?'failed':saved?'done':'writing') : step
   async function save() {
     setPhase('writing')
     setPhase(await flush(project)?'done':'failed')
   }
   const done=phase==='done' && saved>0
+  const failed=phase==='failed'
   const busy=phase==='writing'
-  return <Dialog title={done?'이 기기에 저장했어요':busy?'저장하고 있어요':phase==='failed'?'저장되지 않았어요':'오늘은 여기까지'}
+  return <Dialog title={done?'이 기기에 저장했어요':busy?'저장하고 있어요':failed?'저장되지 않았어요':'오늘은 여기까지'}
     close={busy?undefined:close} guide={()=>help('resume')}>
     {done?<><p><strong>{project.name}</strong> · {date(saved)}</p>
       <p>다음에 같은 기기와 브라우저에서 ‘이어서 만들기’를 누르고 ‘{project.name}’을 찾아요.</p></>:
-      phase==='failed'?<p className="vr-error" role="alert">{error || '편집 내용이 바뀌었어요. 다시 저장해요.'}</p>:
-      <p>‘{project.name}’에 쓰던 글과 멈춘 위치를 저장해요. 잘라 낼 부분을 아직 적용하지 않았다면 계속 편집을 눌러요.</p>}
+      failed?<p className="vr-error" role="alert">{error || '편집 내용이 바뀌었어요. 다시 저장해요.'}</p>:
+      <p>‘{project.name}’에 쓰던 글과 멈춘 위치를 저장해요.</p>}
     {!busy && <>
       <Backup project={project} help={help}/>
       <div className="vr-actions">
-        <button className="outline" onClick={close}>{phase==='failed'?'자료 줄이기':'계속 편집'}</button>
+        <button className="outline" onClick={close}>{failed?'자료 줄이기':'계속 편집'}</button>
         {done?<button className="primary" onClick={home}>처음 화면으로</button>:
-          <button className="primary" onClick={save}>{phase==='failed'?'다시 시도':'적용하고 저장'}</button>}
+          <button className="primary" onClick={save}>{failed?'다시 시도':'적용하고 저장'}</button>}
       </div>
     </>}
   </Dialog>

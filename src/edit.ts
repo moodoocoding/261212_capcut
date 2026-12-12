@@ -1,5 +1,18 @@
 import { uid, newCaption, voiceDuration, type Caption, type Scene } from './types'
 
+export type CutRange = {from:number; to:number}
+
+export function cutError({from,to}:CutRange) {
+  return from >= to ? '끝을 시작보다 뒤로 옮겨요.'
+    : to - from < .5 - 1e-6 ? '0.5초 이상 남겨요.' : ''
+}
+
+export function cutImpact(scene:Scene, start:number, end:number) {
+  const count = scene.captions.filter(c => c.from < start || c.to > end).length
+  const audio = scene.voice && (start > 0 || voiceDuration(scene) > end)
+  return [count && ('자막 ' + count + '개'), audio && '녹음'].filter(Boolean).join(', ')
+}
+
 export function trimScene(scene: Scene, from: number, to: number): Scene {
   if (!(0 <= from && from < to && to <= scene.length)) throw new Error('이 장면 안에서 끝을 시작보다 뒤로 옮겨요.')
   const length = to - from

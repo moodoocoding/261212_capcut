@@ -36,7 +36,7 @@ export type Topic = 'timeline'|'start'|'media'|'cut'|'captions'|'sound'|'news'|'
 export type Notify = (message:string)=>void
 export type Controls = {
   layers?:Layer[]; scene:Scene; time:number; // selected scene time
-  update:(scene:Scene)=>boolean|void; // commit change to scene
+  update:(scene:Scene, onCommit?:()=>void)=>boolean|void; // may wait for confirmation before committing
   seek:(seconds:number)=>void; // local time
   pause:()=>void; notify:Notify; help:(topic:Topic)=>void
 }

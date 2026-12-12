@@ -1,4 +1,4 @@
-import {locate, sliceLayers, sceneStart} from '../layers'
+import {locate, sliceLayers, sceneStart, shorteningNotice} from '../layers'
 import {useMemo, useEffect, useRef, useState} from 'react'
 import {BookOpen, Captions, CheckCircle2, Download, House, Images, Maximize, Pause, Pencil, Play, Redo2, RotateCcw, Scissors, Tv, Undo2, Volume2} from 'lucide-react'
 import type {Active} from '../App'
@@ -6,13 +6,14 @@ import {duration, limit, maxDuration, newScene, type Notify, type Project, type 
 import {Player} from '../Player'
 import {Tools} from '../Tools'
 import {NewsPanel} from '../NewsPanel'
-import {splitScene, trimScene} from '../edit'
+import {cutError, cutImpact, splitScene, trimScene, type CutRange} from '../edit'
 import {Session} from './session'
 import {useSave} from './useSave'
 import {PickScenes, Studios, type Pick} from './Pickers'
 import {Timeline, Transition} from './Timeline'
 import {Rename, Finish, Exporter} from './SaveDialogs'
-import {clock, message, type Help} from './common'
+import {clock, Dialog, message, type Help} from './common'
+import {seconds} from './LayerDialog'
 import './editor.css'
 
 const tabs = [
@@ -20,7 +21,8 @@ const tabs = [
   ['sound','소리',Volume2], ['media','자료',Images]
 ] as const
 type Tab = (typeof tabs)[number][0]
-type Mode = 'add'|'replace'|'studio'|'decorate'|'rename'|'finish'|'export'|'transition'
+type Mode = 'add'|'replace'|'studio'|'decorate'|'rename'|'finish'|'savedCut'|'export'|'transition'
+type Confirmation = {title:string; detail:string; label:string; accept:()=>void}
 type Props = {active:Active; home:()=>void; notify:Notify; help:Help}
 
 function startTab(s:Scene):Tab {
@@ -37,6 +39,9 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   const current=tab==='news' && !scene.news?'cut':tab
   const [failures,setFailures]=useState(active.failures)
   const [mode,setMode]=useState<Mode|undefined>(active.failures?.length?'add':undefined)
+  const [confirmation,confirm]=useState<Confirmation>()
+  const [cut,setCut]=useState<(CutRange & {sceneId:string})>()
+  const draft=cut?.sceneId===scene.id?cut:undefined
   const [captionTarget,setCaptionTarget]=useState<string>()
   const [boundary,setBoundary]=useState(0)
   const [playing,setPlaying]=useState(false)
@@ -99,7 +104,46 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   }
   function show(next:Mode) {
     pause()
+    if (cut && (next==='export'||next==='finish')) return applyCut(next)
     setMode(next)
+  }
+  function returnToCut() {
+    if (!cut) return
+    go(scenes.findIndex(s=>s.id===cut.sceneId),cut.from)
+    setTab('cut')
+    notify('먼저 남길 구간을 적용하거나 취소해요.')
+  }
+  function applyCut(target?:'finish'|'export') {
+    if (!cut) return
+    const i=scenes.findIndex(s=>s.id===cut.sceneId)
+    const source=scenes[i]
+    const {from,to}=cut
+    go(i,from)
+    setTab('cut')
+    const error=cutError(cut)
+    if (error) return notify(error)
+    const length=seconds(to-from)
+    const impact=cutImpact(source,from,to)
+    const notice=shorteningNotice(p,total-source.length+to-from)
+    const accept=()=>{
+      if (!change(()=>{
+        work.update(trimScene(source,from,to))
+        work.go(i)
+      })) return
+      setCut(undefined)
+      if (target==='finish') {
+        void flush(work.project)
+        setMode('savedCut')
+      } else if (target==='export') setMode('export')
+      else notify(length+'를 남겼어요.')
+    }
+    if (!target && !notice) return accept()
+    confirm({
+      title:(i+1)+'번 장면을 '+length+'로 자를까요?',
+      detail:[seconds(from)+'부터 '+seconds(to)+'까지 남겨요.',
+        impact && impact+' 중 남길 구간 밖의 내용은 잘려요.',notice].filter(Boolean).join(' '),
+      label:length+(target==='finish'?'로 자르고 저장':target?'로 자르고 계속':'로 자르기'),accept
+    })
   }
   function help(topic:Parameters<Help>[0]) {
     pause()
@@ -110,10 +154,6 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     pause()
     try {
       action()
-      const end=duration(work.project)
-      if(end<total && p.layers?.some(l=>l.start+l.length>end+1e-6)) {
-        notify('작품 끝에 맞춰 겹친 화면이나 소리도 줄였어요. 되돌리면 함께 돌아와요.')
-      }
       render(work.project)
       schedule(work.project)
       return true
@@ -129,12 +169,24 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     close()
     return accepted
   }
-  function update(next:Scene) {
+  function update(next:Scene,onCommit?:()=>void) {
     if (next.length>maxLength+1e-6) {
       notify('3분을 넘어요. 다른 장면을 줄여요.')
       return false
     }
-    return change(()=>work.update(next))
+    if (draft && next.media!==scene.media) {
+      returnToCut()
+      return false
+    }
+    const detail=next.length<scene.length && shorteningNotice(p,total-scene.length+next.length)
+    const accept=()=>{
+      if (!change(()=>work.update(next))) return false
+      onCommit?.()
+      return true
+    }
+    if (!detail) return accept()
+    pause()
+    confirm({title:'장면을 줄일까요?',detail,label:'줄이기',accept})
   }
   const pick:Pick=(items,errors)=>{
     const first=items[0]
@@ -163,8 +215,14 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     } catch(err) {notify(message(err))}
   }
   function remove() {
-    if(change(()=>work.remove()) && !p.layers?.some(l=>l.start+l.length>duration(work.project)+1e-6))
-      notify((index+1)+'번 장면을 뺐어요. 되돌리기를 누르면 다시 넣을 수 있어요.')
+    if (draft) return returnToCut()
+    const detail=shorteningNotice(p,total-scene.length)
+    const accept=()=>{
+      if (change(()=>work.remove())) notify((index+1)+'번 장면을 뺐어요. 되돌리기를 누르면 다시 넣을 수 있어요.')
+    }
+    if (!detail) return accept()
+    pause()
+    confirm({title:(index+1)+'번 장면을 뺄까요?',detail,label:'함께 빼기',accept})
   }
   function add() {
     if (scenes.length>=limit) return notify('한 작품에 20장면까지 넣을 수 있어요. 다른 장면을 먼저 빼요.')
@@ -185,7 +243,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     return ()=>{document.removeEventListener('keydown',leave);document.removeEventListener('visibilitychange',stop)}
   },[wide,playing])
   const controls={scene,layers,time,update,seek:(t:number)=>go(work.project.index,t),pause,notify,help,maxLength}
-  const status=readOnly?'읽기 전용':error?'저장되지 않았어요':saved?'이 기기에 저장됨 · '+new Date(saved).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'저장 중…'
+  const status=readOnly?'읽기 전용':error?'저장되지 않았어요':cut?'자르기 적용 전':saved?'이 기기에 저장됨 · '+new Date(saved).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'저장 중…'
   const activeTabs=tabs.filter(([id])=>id!=='news' || scene.news)
   return <>
     <header className="vr-header" hidden={wide}>
@@ -197,8 +255,8 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
         <span role="status" className={'vr-status'+(error?' vr-error':'')} title={status}>
           {!error && <CheckCircle2 size={21}/>}<span>{status}</span>
         </span>
-        <button data-help="undo" title="되돌리기" aria-label="되돌리기" disabled={!work.canUndo} onClick={()=>change(()=>work.undo())}><Undo2 size={22}/></button>
-        <button data-help="redo" title="다시 하기" aria-label="다시 하기" disabled={!work.canRedo} onClick={()=>change(()=>work.redo())}><Redo2 size={22}/></button>
+        <button data-help="undo" title="되돌리기" aria-label="되돌리기" disabled={!work.canUndo} onClick={()=>cut?returnToCut():change(()=>work.undo())}><Undo2 size={22}/></button>
+        <button data-help="redo" title="다시 하기" aria-label="다시 하기" disabled={!work.canRedo} onClick={()=>cut?returnToCut():change(()=>work.redo())}><Redo2 size={22}/></button>
         <button data-help="help" className="vr-guide-button" aria-label="따라 하기" onClick={()=>help(current)}><BookOpen size={22}/><span>따라 하기</span></button>
         <button className="primary vr-save" data-help="save" onClick={()=>show('export')}><Download size={21}/>영상 저장</button>
       </div>
@@ -228,7 +286,11 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
           <button key={id} data-help={id} aria-pressed={id===current} onClick={()=>{pause();setTab(id)}}><Icon size={23}/>{label}</button>)}</div>
         <div ref={panel} className="vr-panel-scroll" inert={readOnly}>
           {current==='news'?<NewsPanel key={scene.id} {...controls}/>:
-            <Tools {...controls} tab={current} captionTarget={captionTarget} split={split} add={add} replace={()=>show('replace')} remove={remove}
+            <Tools {...controls} tab={current} captionTarget={captionTarget} split={split} add={add} replace={()=>draft?returnToCut():show('replace')} remove={remove}
+              draft={draft} applyCut={()=>applyCut()} setDraft={range=>{
+                if (cut && !draft) {if (range) returnToCut(); return}
+                setCut(range && {...range,sceneId:scene.id})
+              }}
               preview={(from,to)=>play({from,to})} only={scenes.length===1}
               addTitle={()=>pick([{...newScene(),label:'제목을 써 보세요'}])}
               addNews={()=>scene.news?setTab('news'):show('decorate')}/>}
@@ -245,7 +307,14 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
       slots={mode==='replace'?1:limit-scenes.length} seconds={mode==='replace'?maxLength:maxDuration-total} errors={failures}/>}
     {(mode==='studio' || mode==='decorate') && <Studios pick={pick} close={close} help={help}/>}
     {mode==='rename' && <Rename project={p} close={close} apply={name=>edit({...p,name})}/>}
-    {mode==='finish' && <Finish project={p} close={close} help={help} home={home} saved={saved} error={error} flush={flush}/>}
+    {confirmation && <Dialog title={confirmation.title} close={()=>confirm(undefined)}>
+      <p>{confirmation.detail}</p>
+      <div className="vr-actions">
+        <button className="outline" onClick={()=>confirm(undefined)}>계속 편집</button>
+        <button className="primary" onClick={()=>{confirm(undefined);confirmation.accept()}}>{confirmation.label}</button>
+      </div>
+    </Dialog>}
+    {(mode==='finish'||mode==='savedCut') && <Finish project={p} close={close} help={help} home={home} saved={saved} error={error} flush={flush} savingCut={mode==='savedCut'}/>}
     {mode==='export' && <Exporter project={p} close={close} help={help} fix={(i,caption)=>{
       go(i,caption?.from)
       setCaptionTarget(caption?.id)

@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest'
 import {newProject,newScene,uid,type Asset,type Layer} from './types'
-import {makeLayer,layerSpans,sliceLayers,sourceTime} from './layers'
+import {makeLayer,layerSpans,sliceLayers,sourceTime,shorteningNotice} from './layers'
 import {Session} from './shell/session'
 import {separate} from './projectFiles'
 
@@ -36,4 +36,12 @@ it('shortening the project clips its tracks together and undo restores them',()=
   expect(work.project.layers!.map(l=>l.length)).toEqual([2,1])
   work.undo()
   expect(work.project.layers).toEqual(p.layers)
+})
+it('구간이 줄어드는 자료와 통째로 빠지는 자료를 구분한다',()=>{
+  const p=project()
+  expect(shorteningNotice(p,7)).toBe('')
+  expect(shorteningNotice(p,4)).toBe('겹친 영상이 3초 짧아져요. 소리가 1초 짧아져요.')
+  expect(shorteningNotice(p,3)).toBe('소리 1개가 빠져요. 겹친 영상이 4초 짧아져요.')
+  expect(shorteningNotice(p,2)).toBe('겹친 영상 1개, 소리 1개가 빠져요.')
+  expect(p.layers.map(l=>l.length)).toEqual([5,2])
 })

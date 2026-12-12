@@ -1,13 +1,16 @@
 import { SoundPanel } from './SoundPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlignCenter, Check, ImagePlus, Images, Newspaper, Replace, RotateCcw, Scissors, Type, ChevronDown, Clock3, FileText, Minus, Play, Plus, Trash2 } from 'lucide-react'
-import { maxCaptions, newCaption, voiceDuration, type Caption, type Controls } from './types'
-import { scriptCaptions, trimScene } from './edit'
+import { maxCaptions, newCaption, type Caption, type Controls } from './types'
+import { cutError, cutImpact, scriptCaptions, trimScene, type CutRange } from './edit'
 import './tools.css'
 
 type Panel = Controls & { captionTarget?: string; preview?: (from: number, to: number) => void }
 type Props = Panel & {
   tab: 'cut' | 'captions' | 'sound' | 'media'
+  draft?: CutRange
+  setDraft: (range?: CutRange) => void
+  applyCut: () => void
   split: () => void
   add: () => void
   replace: () => void
@@ -214,43 +217,28 @@ function CaptionPanel({ scene, time, update, seek, pause, notify, preview, capti
   </>
 }
 
-function CutPanel({ scene, time, update, pause, seek, preview, split, maxLength, notify }: Props) {
-  const { length, voice, captions, news } = scene
+function CutPanel({ scene, time, update, pause, seek, preview, split, maxLength, notify, draft, setDraft, applyCut }: Props) {
+  const { length, news } = scene
   const video = scene.media?.kind === 'video'
-  const [draft, setDraft] = useState<{ source: Controls['scene']; from: number; to: number }>()
-  const { from, to } = draft?.source === scene ? draft : { from: 0, to: length }
+  const { from, to } = draft ?? { from: 0, to: length }
   const changed = from !== 0 || to !== length
   const cap = Math.min(30, Math.floor((maxLength + 1e-6) * 2) / 2)
   const remaining = to - from
-  const error = from >= to ? '끝을 시작보다 뒤로 옮겨요.'
-    : remaining < .5 - 1e-6 ? '0.5초 이상 남겨요.' : ''
-  function affected(start: number, end: number) {
-    const count = captions.filter(c => c.from < start || c.to > end).length
-    const audio = voice && (start > 0 || voiceDuration(scene) > end)
-    return [count && ('자막 ' + count + '개'), audio && '녹음'].filter(Boolean).join(', ')
-  }
-  const impact = affected(from, to)
+  const error = cutError({from,to})
+  const impact = cutImpact(scene, from, to)
   function resize(value: number) {
     pause()
-    if (value < length && affected(0, value)) setDraft({ source: scene, from: 0, to: value })
-    else if (value < length) update(trimScene(scene, 0, value))
-    else if (value === length) setDraft(undefined)
-    else {
+    if (value < length && cutImpact(scene, 0, value)) return setDraft({ from: 0, to: value })
+    if (value < length) update(trimScene(scene, 0, value), () => setDraft())
+    else if (value > length) {
       const full = news && news.to === length && news.from < news.to
-      update({ ...scene, length: value, news: full ? { ...news, to: value } : news })
-    }
+      update({ ...scene, length: value, news: full ? { ...news, to: value } : news }, () => setDraft())
+    } else setDraft()
   }
   function set(start: number, end: number, at: number) {
     pause()
-    setDraft({ source: scene, from: start, to: end })
+    setDraft(start === 0 && end === length ? undefined : { from: start, to: end })
     seek(at)
-  }
-  function apply() {
-    pause()
-    setDraft(undefined)
-    update(trimScene(scene, from, to))
-    seek(0)
-    notify(seconds(remaining) + '를 남겼어요.')
   }
   return <>
     <div className="ed-heading">{video ? '남길 구간' : '장면 길이'}
@@ -268,14 +256,14 @@ function CutPanel({ scene, time, update, pause, seek, preview, split, maxLength,
         set={v => set(from, v, v)} mark={() => set(from, time, time)}/>
     </> : <>
       <div className="ed-duration">
-        <button className="outline" disabled={to <= 1} aria-label="0.5초 줄이기"
-          onClick={() => resize(Math.max(1, Math.round(to * 2 - 1) / 2))}><Minus size={18}/></button>
-        <input type="range" aria-label="장면 길이" min="1" max={Math.max(1, cap)} step="0.5" value={to}
-          disabled={cap <= 1} onChange={e => resize(+e.target.value)}/>
+        <button className="outline" disabled={to <= .5} aria-label="0.5초 줄이기"
+          onClick={() => resize(Math.max(.5, Math.round(to * 2 - 1) / 2))}><Minus size={18}/></button>
+        <input type="range" aria-label="장면 길이" aria-valuetext={seconds(to)} min="0.5" max={cap} step="0.5" value={to}
+          disabled={cap <= .5} onChange={e => resize(+e.target.value)}/>
         <button className="outline" disabled={to >= cap} aria-label="0.5초 늘리기"
           onClick={() => resize(Math.min(cap, Math.round(to * 2 + 1) / 2))}><Plus size={18}/></button>
       </div>
-      <p>1초부터 30초까지 0.5초씩 조절해요.
+      <p>0.5초부터 30초까지 0.5초씩 조절해요.
         {cap < 30 && ' 작품이 3분을 넘으면 더 늘릴 수 없어요.'}</p>
     </>}
     {error ? <p className="ed-warn">{error}</p>
@@ -287,7 +275,7 @@ function CutPanel({ scene, time, update, pause, seek, preview, split, maxLength,
       </div>
       <div className="ed-actions">
         <button className="outline" onClick={() => set(0, length, time)} disabled={!changed}>취소</button>
-        <button className="primary" data-help="cut-apply" onClick={apply} disabled={!changed || !!error}>
+        <button className="primary" data-help="cut-apply" onClick={applyCut} disabled={!changed || !!error}>
           <Check size={19}/>적용
         </button>
       </div>

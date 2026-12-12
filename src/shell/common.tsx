@@ -19,7 +19,7 @@ export function Dialog({title, close, children, wide, guide}:DialogProps) {
     return () => el.close()
   }, [])
   return <dialog ref={dialog} data-help="modal" className={'vr-dialog'+(wide?' vr-wide':'')} aria-label={title}
-    onCancel={e => {e.preventDefault(); close?.()}}>
+    onCancel={e => {e.preventDefault(); e.stopPropagation(); close?.()}}>
     <div className="vr-row vr-heading">
       <h2>{title}</h2>
       {guide && <button onClick={guide} aria-label="따라 하기"><BookOpen size={21}/></button>}

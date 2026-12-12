@@ -1,4 +1,4 @@
-import {Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject} from 'react'
+import {useEffect, useLayoutEffect, useRef, useState, type RefObject} from 'react'
 import {ArrowLeft, ArrowRight, Blend, ChevronLeft, ChevronRight, Check, CircleHelp, Mic, Music, PictureInPicture2, Play, Plus, Trash2, ZoomIn, ZoomOut} from 'lucide-react'
 import {duration,voiceDuration,type Project,type Notify,type Asset,type Layer} from '../types'
 import {isAudio,makeLayer,sceneStart,sliceLayers} from '../layers'
@@ -61,6 +61,11 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
     drag.current=undefined
     setOver(undefined)
   }
+  function selectFrame(i:number) {
+    select(i)
+    const pixels=scenes[i].length*scale
+    if (pixels<48) setZoom(Math.min(8,zoom*2**Math.ceil(Math.log2(48/pixels))))
+  }
   function scrub(x:number) {
     const at=(x-grid.current!.getBoundingClientRect().left)/scale
     seek(Math.max(0,Math.min(total,Math.round(at*100)/100)))
@@ -96,11 +101,17 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
         <button aria-label="타임라인 확대" disabled={zoom>=8} onClick={()=>setZoom(zoom*2)}><ZoomIn size={19}/></button>
         {width>viewport+1 && <button aria-label="뒤 시간 보기" onClick={()=>scroll(1)}><ChevronRight size={20}/></button>}
       </div>
-      {!readOnly && <div className="vr-row">
-        <button data-help="prev" disabled={!index} onClick={()=>move(index,index-1)}><ArrowLeft size={18}/>앞으로</button>
-        <button data-help="next" disabled={index===scenes.length-1} onClick={()=>move(index,index+1)}><ArrowRight size={18}/>뒤로</button>
-        <button data-help="remove" disabled={scenes.length===1} onClick={remove}><Trash2 size={18}/>빼기</button>
-      </div>}
+      <div className="vr-row">
+        {index+1<scenes.length && <button data-help="transition" className="vr-transition" title="다음 장면과 전환"
+          aria-label={index+1+'번과 '+(index+2)+'번 사이 전환'} aria-pressed={scenes[index].fade} onClick={()=>transition(index)}>
+          <Blend size={18}/>전환
+        </button>}
+        {!readOnly && <>
+          <button data-help="prev" disabled={!index} onClick={()=>move(index,index-1)}><ArrowLeft size={18}/>앞으로</button>
+          <button data-help="next" disabled={index===scenes.length-1} onClick={()=>move(index,index+1)}><ArrowRight size={18}/>뒤로</button>
+          <button data-help="remove" disabled={scenes.length===1} onClick={remove}><Trash2 size={18}/>빼기</button>
+        </>}
+      </div>
     </div>
     <div className="vr-tracks">
       <div className="vr-lanes">
@@ -124,15 +135,11 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
               <span key={i} style={{left:place(i*step)}}>{seconds(i*step)}</span>)}
           </div>
           <div className="vr-story">
-            {scenes.map((s,i)=><Fragment key={s.id}>
-              {i>0 && <button data-help="transition" style={{left:place(sceneStart(project,i))}} className="vr-transition" title="화면 전환" aria-pressed={scenes[i-1].fade}
-                aria-label={i+'번과 '+(i+1)+'번 사이 전환'} onClick={()=>transition(i-1)}>
-                <Blend size={18}/>
-              </button>}
-              <button className={'vr-frame'+(over===i?' vr-target':'')} data-index={i} data-help="scene"
+            {scenes.map((s,i)=>
+              <button key={s.id} className={'vr-frame'+(over===i?' vr-target':'')} data-index={i} data-help="scene"
                 aria-label={`${i+1}번 장면, ${s.news?.title || s.label || (s.media?.kind==='video'?'영상':'사진')}, ${+s.length.toFixed(1)}초`}
                 aria-pressed={i===index}
-                onClick={e=>{if (!suppressClick.current || !e.detail) select(i)}}
+                onClick={e=>{if (!suppressClick.current || !e.detail) selectFrame(i)}}
                 onPointerDown={e=>{
                   suppressClick.current=false
                   if (readOnly || e.button!==0 || !e.isPrimary) return
@@ -157,7 +164,7 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
                 <b>{i+1}</b><em>{seconds(s.length)}</em>
                 {s.voice && <i style={{width:100*voiceDuration(s)/s.length+'%'}}><Mic size={13}/>내 목소리</i>}
               </button>
-            </Fragment>)}
+            )}
           </div>
           {[false,true].map(sound=>{
             const clips=layers.filter(l=>isAudio(l)===sound)

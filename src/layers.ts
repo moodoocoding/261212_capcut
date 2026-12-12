@@ -31,6 +31,20 @@ export function makeLayer(p:Project,media:Asset,start:number):Layer {
   return {id:uid(),media,start,length,offset:0,volume:audio ? .45 : 0,size:.35,position:'tr'}
 }
 
+export function shorteningNotice(p:Project,end:number) {
+  const removed=new Map<string,number>()
+  const notices:string[]=[]
+  for (const layer of p.layers??[]) {
+    const lost=layerEnd(layer)-end
+    if (lost<=1e-6) continue
+    const name=isAudio(layer)?'소리':layer.media.kind==='image'?'겹친 사진':'겹친 영상'
+    if (end-layer.start<1e-6) removed.set(name,(removed.get(name)??0)+1)
+    else notices.push(name+(isAudio(layer)?'가 ':'이 ')+(lost<.01?'0.01초 미만':+lost.toFixed(2)+'초')+' 짧아져요.')
+  }
+  if (removed.size) notices.unshift([...removed].map(([name,n])=>name+' '+n+'개').join(', ')+'가 빠져요.')
+  return notices.join(' ')
+}
+
 // Slice the timeline for scene-only previews and shorten it after a deletion.
 export function sliceLayers(p:Project,start:number,length:number) {
   return (p.layers??[]).flatMap(l=>{

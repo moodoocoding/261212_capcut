@@ -60,7 +60,7 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
     const times=next.times && Object.fromEntries(Object.entries(next.times).map(([key,value])=>[key,adapt(value)]))
     return update({...old,media:asset,length,offset:0,news:{
       ...next,...adapt(next),times,height:settings?.height??next.height,capture:!!settings,fullscreen:!!settings
-    }})
+    }},settings?()=>setCamera(false):undefined)
   }
   async function load(source:File|Asset){
     setBusy(true)
@@ -100,7 +100,7 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
     && typeof MediaRecorder!=='undefined' && typeof HTMLCanvasElement.prototype.captureStream==='function')
   return <div className="nw-panel">
     {camera && <StudioCamera news={n} practice={practice?.camera} close={()=>setCamera(false)} maxLength={maxLength}
-      accept={(asset,settings)=>{if(insert(asset,settings)===false) return false; setCamera(false)}} importFile={()=>{setCamera(false); pick("main")}}/>}
+      accept={insert} importFile={()=>{setCamera(false); pick("main")}}/>}
     {field('title')}
     {field('role')}
     {n.capture?<p>촬영한 배경과 책상은 다시 찍어야 바꿀 수 있어요. 제목과 역할은 여기서 고쳐요.</p>:<>
