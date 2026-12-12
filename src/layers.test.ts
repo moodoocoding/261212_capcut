@@ -56,3 +56,15 @@ it('종을 넣을 때 구간 전체가 빈 소리 줄을 찾고 고른 줄은 �
   expect(placeLayer(p,bell,7)).toMatchObject({lane:1,start:7,length:1})
   expect(p.layers).toHaveLength(2)
 })
+it('장면 경계를 넘어간 두 화면과 두 소리를 저장하고, 줄 번호 순서로 재생한다',()=>{
+  const p=project()
+  const sticker=placeLayer(p,{...p.layers[0].media,id:uid(),kind:'image'},3,{sticker:true})
+  const bell=placeLayer(p,p.layers[1].media,3.5)
+  const work=new Session(p)
+  work.edit({...p,layers:[bell,sticker,...p.layers]})
+  const span=layerSpans(work.project,1)[0]
+  expect(span.to).toBe(1)
+  expect(span.overlays).toEqual([p.layers[0],sticker])
+  expect(span.sounds).toEqual([p.layers[1],bell])
+  expect(separate(work.project).assets.size).toBe(3)
+})

@@ -22,8 +22,8 @@ export function placeLayer(p:Project,media:Asset,start:number,options:LayerOptio
 }
 
 export function validateLayers(p:Project) {
-  for (const audio of [true,false]) {
-    const track=(p.layers??[]).filter(l=>isAudio(l)===audio).sort((a,b)=>a.start-b.start)
+  for (const audio of [true,false]) for (const lane of lanes) {
+    const track=(p.layers??[]).filter(l=>isAudio(l)===audio && laneOf(l)===lane).sort((a,b)=>a.start-b.start)
     if(track.length>limit) throw Error('한 줄에 20개까지 넣을 수 있어요.')
     let end=0
     for(const l of track) {
@@ -80,7 +80,9 @@ export function layerSpans(p:Project,index:number) {
   return points.slice(1).map((to,i)=>{
     const from=points[i], at=base+(from+to)/2
     const active=clips.filter(l=>l.start<=at && layerEnd(l)>at)
-    return {from,to,overlay:active.find(l=>!isAudio(l)),sound:active.find(isAudio)}
+    active.sort((a,b)=>laneOf(a)-laneOf(b))
+    const overlays=active.filter(l=>!isAudio(l)), sounds=active.filter(isAudio)
+    return {from,to,overlays,sounds,overlay:overlays[0],sound:sounds[0]}
   })
 }
 
