@@ -1,3 +1,4 @@
+import { voiceRecorder } from './voiceRecorder'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Mic, Play, RotateCcw, Square, Trash2, Volume2, VolumeX } from 'lucide-react'
 import type { Asset, Controls } from './types'
@@ -140,9 +141,7 @@ export function SoundPanel({ scene, layers, pause, seek, update, notify, practic
       const track = stream.getAudioTracks()[0]
       if (!track || track.readyState === 'ended') return fail()
       track.onended = fail
-      const mimeType = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus']
-        .find(type => MediaRecorder.isTypeSupported(type))
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {})
+      const recorder = voiceRecorder(stream)
       const chunks: Blob[] = []
       token.stop = () => {
         if (recorder.state !== 'inactive') recorder.stop()

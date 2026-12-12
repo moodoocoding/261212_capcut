@@ -1,6 +1,6 @@
 import {layerSpans,sceneStart,sourceTime} from './layers'
 import { useEffect, useRef } from 'react'
-import { visibleSide, voiceDuration, type Asset, type Notify, type Project } from './types'
+import { visibleSide, voiceDuration, type Asset, type Layer, type Notify, type Project } from './types'
 import { drawFrame, height, width } from './render'
 
 type PlayerProps = {
@@ -9,7 +9,7 @@ type PlayerProps = {
   onTime: (index: number, time: number) => void
   onFrame?: (seconds: number) => void
   onReady?: () => void
-  onStart?: () => void
+  onStart?: (main?: HTMLVideoElement, overlay?: HTMLVideoElement) => void
   onEnd: () => void
   notify: Notify
 }
@@ -35,9 +35,9 @@ function waitFor(media: HTMLMediaElement, event: string, signal: AbortSignal) {
 
 // Reuse the active scene's elements across paused seeks and caption edits.
 class Preview {
-  private sources = new Map<string, {asset: Asset, element: Source, firstFrame: boolean}>()
+  private sources = new Map<string, {asset: Asset, element: Source, firstFrame: boolean, offset?: number}>()
 
-  async load(key: string, asset: Asset | undefined, time: number, volume: number, signal: AbortSignal) {
+  async load(key: string, asset: Asset | undefined, time: number, volume: number, signal: AbortSignal, offset?: number) {
     let source = this.sources.get(key)
     if (source && source.asset.blob !== asset?.blob) {
       this.release(key, source.element)
@@ -58,6 +58,11 @@ class Preview {
       element.volume = volume
       element.muted = volume === 0
       if (element.error) throw element.error
+      // Leave a continuous source playing when a different track changes.
+      const continuous = offset !== undefined && source.offset !== undefined && Math.abs(source.offset - offset) < 1e-6
+      source.offset = offset
+      if (!element.paused && continuous && Math.abs(element.currentTime - time) < .12) return element
+      if (!element.paused) element.pause()
       if (element.readyState < 1) await waitFor(element, 'loadedmetadata', signal)
       signal.throwIfAborted()
       const target = Math.min(time, asset.duration - .001)
@@ -114,7 +119,8 @@ export function Player(props: PlayerProps) {
     const controller = new AbortController()
     const {signal} = controller
     const {scenes} = project
-    let frame = 0, started = false
+    let frame = 0
+    let origin: number | undefined
 
     async function show(index: number, start: number) {
       const scene = scenes[index]
@@ -128,12 +134,24 @@ export function Player(props: PlayerProps) {
       const spans = layerSpans(project, index)
       const part = spans.find(s => s.to > start + 1e-7) ?? spans[spans.length-1]
       const {overlay, sound} = part
+      const at = origin === undefined ? start : Math.max(start, (performance.now() - origin) / 1000 - base)
+      if (at >= part.to && origin !== undefined) return advance()
+      const layer = (key: 'overlay' | 'sound', clip?: Layer) => {
+        if (clip) return media.load(key, clip.media, sourceTime(clip, base + at), clip.volume, signal, clip.offset - clip.start)
+        // When this track is idle, use its one decoder to prepare the next cue.
+        // Never block the active picture or play the pending asset early.
+        const next = playing ? spans.find(s => s.from >= part.to && s[key])?.[key] : undefined
+        void media.load(key, next?.media, next?.offset ?? 0, 0, signal).catch(() => {
+          // The normal load reports failures if playback reaches this clip.
+        })
+        return null
+      }
       const [main, side, voice, picture, music] = await Promise.all([
-        media.load('main', scene.media, start + scene.offset, scene.volume, signal),
-        media.load('side', visibleSide(scene), start + scene.offset, 0, signal),
-        media.load('voice', playing && start < voiceEnd ? scene.voice : undefined, start + scene.voiceOffset, scene.voiceVolume, signal),
-        media.load('overlay', overlay?.media, overlay ? sourceTime(overlay, base + start) : 0, overlay?.volume ?? 0, signal),
-        media.load('sound', playing ? sound?.media : undefined, sound ? sourceTime(sound, base + start) : 0, sound?.volume ?? 0, signal),
+        media.load('main', scene.media, at + scene.offset, scene.volume, signal, scene.offset - base),
+        media.load('side', visibleSide(scene), at + scene.offset, 0, signal, scene.offset - base),
+        media.load('voice', playing && at < voiceEnd ? scene.voice : undefined, at + scene.voiceOffset, scene.voiceVolume, signal, scene.voiceOffset - base),
+        layer('overlay', overlay),
+        layer('sound', playing ? sound : undefined),
         document.fonts.ready,
       ])
       if (signal.aborted) return
@@ -143,39 +161,43 @@ export function Player(props: PlayerProps) {
           overlay && !(picture instanceof HTMLAudioElement) ? {layer: overlay, picture} : undefined)
         if (playing) current.current.onFrame?.(base + at)
       }
-      draw(start)
+      draw(at)
       if (!playing) {
         current.current.onReady?.()
         return
       }
-      current.current.onTime(index, start)
+      current.current.onTime(index, at)
       const playable = [main, side, voice, picture, music].filter((el): el is HTMLMediaElement =>
         el instanceof HTMLMediaElement && !el.ended && el.currentTime + .002 < el.duration)
-      await Promise.all(playable.map(el => el.play()))
+      await Promise.all(playable.map(el => el.paused ? el.play() : undefined))
       if (signal.aborted) return
-      // A voice-over starts on the playback clock, after seek and play have succeeded.
-      if (!started) current.current.onStart?.()
-      started = true
-      const origin = performance.now()
-      let reported = start
+      // One clock from the first decoded frame through the last. The microphone
+      // runs continuously, so starting a second clock per cue would drift.
+      if (origin === undefined) {
+        origin = performance.now() - (base + start) * 1000
+        current.current.onStart?.(main instanceof HTMLVideoElement ? main : undefined,
+          picture instanceof HTMLVideoElement ? picture : undefined)
+      }
+      let reported = at
+
+      function advance() {
+        if (part.to < scene.length) void show(index, part.to).catch(failed)
+        else if (index + 1 < scenes.length) void show(index + 1, 0).catch(failed)
+        else {
+          media.pause()
+          current.current.onTime(index, scene.length)
+          current.current.onEnd()
+        }
+      }
 
       function tick() {
         if (signal.aborted) return
-        const elapsed = (performance.now() - origin) / 1000
-        const at = Math.min(part.to, start + elapsed)
+        const elapsed = (performance.now() - origin!) / 1000 - base
+        const at = Math.min(part.to, Math.max(start, elapsed))
         if (playable.some(el => el.error)) return failed()
         if (voice instanceof HTMLMediaElement && !voice.paused && at >= voiceEnd) voice.pause()
         draw(at)
-        if (at >= part.to) {
-          media.pause()
-          if (part.to < scene.length) void show(index, part.to).catch(failed)
-          else if (index + 1 < scenes.length) void show(index + 1, 0).catch(failed)
-          else {
-            current.current.onTime(index, scene.length)
-            current.current.onEnd()
-          }
-          return
-        }
+        if (at >= part.to) return advance()
         if (at - reported >= .125) {
           current.current.onTime(index, at)
           reported = at

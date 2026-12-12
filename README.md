@@ -2,10 +2,16 @@
 
 초등 5~6학년이 로그인 없이 학교 사진과 영상을 편집하고 다음 수업에 이어서 만드는 웹앱입니다. 첫 사용 때는 인터넷에 연결해서 화면에 **오프라인 준비 완료**가 표시될 때까지 기다립니다.
 
-**앱 0.2.0 · 교실 시험 준비본**
+**앱 0.2.1 · 교실 시험 준비본**
 개발 컴퓨터에서 검증했습니다. 학교의 갤럭시 탭 S6 Lite, 교실 PC, 학생 대상 시험은 [검수 과제 #8](https://github.com/moodoocoding/261212_capcut/issues/8)에 남아 있습니다.
 
 ![예시 작품을 연 실제 타임라인 편집 화면](docs/screens/timeline.jpg)
+
+## 수업 전 기기 점검
+
+[태블릿에서 기기 점검 열기](https://261212capcut.vercel.app/#device-check) · [QR 코드가 있는 한 장 안내문](docs/device-check.pdf) · [측정 방법과 한계](docs/device-check.md)
+
+첫 화면 아래의 **기기 점검**에서 720p 영상 두 개와 효과음을 8초간 재생합니다. **마이크로 점검**을 눌러야 녹음 권한을 요청합니다. 이어폰을 빼고, 블루투스를 끄고, 조용한 곳에서 신호음을 확인하세요. **결과 받기**는 수치와 안내 문구만 텍스트로 내려받습니다. 점검에 학생 자료가 필요하지 않습니다.
 
 ## 학생이 처음 써 볼 때
 
@@ -53,6 +59,8 @@ node scripts/storage.mjs
 node scripts/shell.mjs
 node scripts/timeline.mjs
 node scripts/voice.mjs
+node scripts/timing.mjs
+node scripts/device.mjs
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 

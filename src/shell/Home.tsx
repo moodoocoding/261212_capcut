@@ -7,10 +7,11 @@ import {clock, date, Dialog, message, type Help} from './common'
 import {availableName} from './session'
 import {example, examples} from './examples'
 import {PickScenes, Studios, type Pick} from './Pickers'
+import {DeviceCheck} from './DeviceCheck'
 import './home.css'
 
 type Card = Awaited<ReturnType<typeof listProjects>>[number]
-type Mode = 'free'|'news'|'gallery'|'delete'|'restore'|'busy'|'error'
+type Mode = 'device'|'free'|'news'|'gallery'|'delete'|'restore'|'busy'|'error'
 function Art({id}:{id:string}) {
   return <svg aria-hidden="true"><use href={'/art.svg#'+id}/></svg>
 }
@@ -18,11 +19,14 @@ function Art({id}:{id:string}) {
 export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Notify; help:Help}) {
   const [cards, setCards] = useState<Card[]>([])
   const [ready,setReady]=useState(false)
-  const [mode,setMode]=useState<Mode>()
+  const [mode,setMode]=useState<Mode|undefined>(()=>location.hash==='#device-check'?'device':undefined)
   const [target,setTarget]=useState<Card>()
   const [error,setError]=useState('')
   const input = useRef<HTMLInputElement>(null)
-  function close() {setMode(undefined)}
+  function close() {
+    if(mode==='device' && location.hash==='#device-check') history.replaceState(history.state,'',location.pathname+location.search)
+    setMode(undefined)
+  }
   function fail(err:unknown) {
     setError(message(err))
     setMode('error')
@@ -31,8 +35,16 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
   useEffect(()=>{
     refresh()
     offlineReady.then(setReady).catch(()=>{})
+    const deviceLink=()=>setMode(current=>{
+      if(!current && location.hash==='#device-check') return 'device'
+      return current==='device' && !location.hash ? undefined : current
+    })
     window.addEventListener('focus',refresh)
-    return ()=>window.removeEventListener('focus',refresh)
+    window.addEventListener('hashchange',deviceLink)
+    return ()=>{
+      window.removeEventListener('focus',refresh)
+      window.removeEventListener('hashchange',deviceLink)
+    }
   },[])
   async function begin(source:string|(()=>Promise<Project>), sample=false, failures:string[]=[]) {
     setMode('busy')
@@ -118,9 +130,11 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
       {cards.length?<div className="vr-shelf">{cards.slice(0,3).map(tile)}</div>:samples}
       <footer className="vr-row">
         <span className="vr-row">{ready?<CheckCircle2 size={17}/>:<Tablet size={17}/>}{ready?'오프라인 준비 완료 · ':''}이 기기의 같은 브라우저에서 이어 만들 수 있어요.</span>
+        <button data-help="device" onClick={()=>setMode('device')}><Tablet size={17}/>기기 점검</button>
         <button data-help="restore" onClick={()=>setMode('restore')}><ArchiveRestore size={17}/>백업 불러오기</button>
       </footer>
     </main>
+    {mode==='device' && <DeviceCheck close={close}/>}
     {mode==='free' && <PickScenes pick={pick} close={close} news={()=>setMode('news')} help={help}/>}
     {mode==='news' && <Studios pick={pick} close={close} help={help}/>}
     {mode==='gallery' && <Dialog title="이어서 만들기" close={close} wide guide={()=>help('resume')}>
