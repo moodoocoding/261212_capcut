@@ -1,5 +1,5 @@
 import {projectAssets} from '../projectFiles'
-import {fitLayers} from '../layers'
+import {checkVideos,fitLayers} from '../layers'
 import {type Project, type Scene} from '../types'
 
 // Snapshots share immutable scenes and original blobs. Seeking never creates an undo step.
@@ -17,6 +17,7 @@ export class Session {
       p={...p,layers:fitLayers({...this.project,layers:p.layers},p.scenes)}
     }
     projectAssets(p)
+    checkVideos(this.project,p)
     this.past.push(this.project)
     if (this.past.length > 50) this.past.shift()
     this.future = []

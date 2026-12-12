@@ -1,4 +1,4 @@
-import {duration,limit,uid,type Asset,type Layer,type Project,type Scene} from './types'
+import {duration,limit,uid,visibleSide,type Asset,type Layer,type Project,type Scene} from './types'
 
 export const isAudio=(l:Layer)=>l.media.kind==='audio'
 export const sceneStart=(p:Project,i:number)=>p.scenes.slice(0,i).reduce((a,s)=>a+s.length,0)
@@ -25,12 +25,42 @@ export function placeLayer(p:Project,media:Asset,start:number,options:LayerOptio
     layer.position=corners.find(c=>!active.some(l=>l.position===c))??corners[0]
   }
   for (const lane of options.lane?[options.lane]:lanes) {
-    if (available(p.layers??[],layer,lane)) return {...layer,...options,lane}
+    if (!available(p.layers??[],layer,lane)) continue
+    const clip={...layer,...options,lane}
+    const next={...p,layers:[...(p.layers??[]),clip]}
+    validateLayers(next)
+    if (media.kind==='video') checkVideos(p,next)
+    return clip
   }
   throw Error('자료가 들어갈 자리가 없어요. 빨간 막대를 빈 곳으로 옮겨요.')
 }
 
+// Older projects could already contain three videos. Preserve those sources
+// through saves, restores and edits, but do not create new combinations.
+function excessVideos(p:Project) {
+  const combinations=new Set<string>()
+  if (!p.layers?.some(l=>l.media.kind==='video')) return combinations
+  p.scenes.forEach((scene,index)=>{
+    for (const span of layerSpans(p,index)) {
+      const sources=[scene.media,visibleSide(scene),...span.overlays.map(l=>l.media)]
+      const ids=sources.flatMap(media=>media?.kind==='video'?[media.id]:[])
+      if (ids.length>2) combinations.add(JSON.stringify(ids))
+    }
+  })
+  return combinations
+}
+
+export function checkVideos(before:Project,next:Project) {
+  const excess=excessVideos(next)
+  if (!excess.size) return
+  const previous=excessVideos(before)
+  for (const group of excess) if (!previous.has(group)) {
+    throw Error('뉴스 옆 영상까지 한꺼번에 영상 2개만 틀 수 있어요. 사진을 고르거나 시간을 옮겨요.')
+  }
+}
+
 export function validateLayers(p:Project) {
+  if ((p.layers?.length??0)>limit*2) throw Error('화면과 소리는 모두 합쳐 40개까지 넣을 수 있어요.')
   for (const audio of [true,false]) for (const lane of lanes) {
     const track=(p.layers??[]).filter(l=>isAudio(l)===audio && laneOf(l)===lane).sort((a,b)=>a.start-b.start)
     if(track.length>limit) throw Error('한 줄에 20개까지 넣을 수 있어요.')

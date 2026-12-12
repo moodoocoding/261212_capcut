@@ -1,3 +1,4 @@
+import {newsScene} from './newsRender'
 import {it,expect} from 'vitest'
 import {newProject,newScene,uid,type Asset,type Layer} from './types'
 import {placeLayer,makeLayer,layerSpans,sliceLayers,sourceTime,shorteningNotice} from './layers'
@@ -74,4 +75,37 @@ it('동시에 보이는 두 자료는 처음부터 서로 다른 구석에 놓�
   const title=placeLayer({...p,layers:[]},picture,0,{name:'우리 반 뉴스'})
   expect(title.position).toBe('tl')
   expect(placeLayer({...p,layers:[title]},picture,1,{name:'최고예요!'}).position).toBe('tr')
+})
+it('두 영상 한도에는 보이는 뉴스 옆 영상이 포함되고, 기존 세 영상은 그대로 열고 고친다',()=>{
+  const p=project()
+  const video=p.layers[0].media
+  const scene={...newsScene('school'),length:4,media:video}
+  scene.news={...scene.news!,side:{...video,id:uid()},fullscreen:false}
+  const next={...p,scenes:[newScene(),scene],layers:[]}
+  expect(()=>placeLayer(next,video,3)).toThrow('사진')
+  expect(placeLayer(next,{...video,duration:4},0).length).toBe(4)
+  const still={...video,kind:'image' as const,id:uid()}
+  expect(placeLayer(next,still,3).length).toBe(5)
+  const picture={...next,scenes:[newScene(still),newScene()]}
+  const one=placeLayer(picture,video,0)
+  expect(placeLayer({...picture,layers:[one]},video,1).lane).toBe(2)
+  const hidden={...scene,news:{...scene.news,fullscreen:true}}
+  const work=new Session({...p,scenes:[newScene(),hidden],index:1})
+  expect(()=>work.update(scene)).toThrow('사진')
+  const legacy=new Session({...p,scenes:[newScene(),scene],index:1})
+  legacy.update({...scene,credit:'학교 뉴스'})
+  expect(separate(legacy.project).assets.size).toBe(3)
+  expect(legacy.project.layers).toEqual(p.layers)
+})
+it('한 줄에 20개, 화면과 소리 네 줄에는 모두 40개까지 담는다',()=>{
+  const p=project()
+  const sound={...p.layers[1].media,duration:.1}
+  const layers=Array.from({length:20},(_,i)=>placeLayer(p,sound,i/10))
+  const fullTrack={...p,layers}
+  expect(placeLayer(fullTrack,sound,2).lane).toBe(2)
+  expect(()=>separate({...p,layers:[...layers,{...layers[0],id:uid(),start:2}]})).toThrow('20개')
+  const full={...p,layers:[...layers,...layers.map(l=>({...l,lane:2 as const,id:uid()}))]}
+  expect(separate(full).assets.size).toBe(1)
+  expect(()=>placeLayer(full,p.layers[0].media,0)).toThrow('40개')
+  expect(()=>separate({...full,layers:[...full.layers,p.layers[0]]})).toThrow('40개')
 })
