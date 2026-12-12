@@ -1,6 +1,6 @@
-import { separate } from './projectFiles'
+import { separate, projectAssets } from './projectFiles'
 import { maxBytes, readAsset } from './media'
-import { duration, limit, maxCaptions, maxDuration, newsFields, uid, type Asset, type Caption, type News, type Project, type Scene } from './types'
+import { duration, limit, maxCaptions, maxDuration, newsFields, uid, type Asset, type Layer, type Caption, type News, type Project, type Scene } from './types'
 
 const invalid = '편집용 백업이 손상되었거나 지원하지 않는 형식이에요. 원래 기기에서 다시 백업해 주세요.'
 const maxMetadata = 2 * 1024 * 1024
@@ -96,12 +96,25 @@ function readProject(value: unknown, assets: Map<string, Asset>): Project {
     return asset
   }
   const scenes = p.scenes.map(scene => readScene(scene, resolve))
+  const items = p.layers ?? []
+  check(Array.isArray(items) && items.length <= 2 * limit)
+  const layers = items.map((item): Layer => {
+    const l = object(item)
+    const media = resolve(l.media, assets.get(str(l.media))?.kind === 'audio')
+    check(media)
+    return {
+      id: uid(), media, start: number(l.start, maxDuration), length: number(l.length, maxDuration),
+      offset: number(l.offset, 86400), volume: number(l.volume), size: number(l.size),
+      position: choice(l.position, ['tl','tr','bl','br','center']),
+    }
+  })
   check(referenced.size === assets.size)
   const index = number(p.index, scenes.length - 1)
   check(Number.isInteger(index))
   const time = number(p.time, scenes[index].length + 1e-6)
-  const project = { id: uid(), updated: Date.now(), name, scenes, index, time }
+  const project = { id: uid(), updated: Date.now(), name, scenes, index, time, layers }
   check(duration(project) <= maxDuration + 1e-6)
+  projectAssets(project)
   return project
 }
 
@@ -145,7 +158,7 @@ export async function restore(file: Blob): Promise<Project> {
     const metadata = file.slice(36, length + 36)
     check((await digest(metadata)).every((byte, i) => byte === header.getUint8(4+i)))
     const data = object(JSON.parse(await metadata.text()))
-    check(data.version === 1 && Array.isArray(data.files) && data.files.length <= limit * 3)
+    check(data.version === 1 && Array.isArray(data.files) && data.files.length <= limit * 5)
     const assets = new Map<string, Asset>()
     let start = length + 36
     for (const value of data.files) {

@@ -1,5 +1,5 @@
 import { drawNews } from "./newsRender"
-import type { Caption, Scene } from './types'
+import type { Caption, Layer, Scene } from './types'
 
 export const width = 1280, height = 720
 type Context = CanvasRenderingContext2D
@@ -55,13 +55,23 @@ function caption(ctx: Context, item: Caption, news: boolean) {
 
 export type Picture = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement | OffscreenCanvas
 
-function contain(ctx: Context, source: Picture) {
+function contain(ctx: Context, source: Picture, layer?: Layer) {
   const w = source instanceof HTMLVideoElement ? source.videoWidth :
     source instanceof HTMLImageElement ? source.naturalWidth : source.width
   const h = source instanceof HTMLVideoElement ? source.videoHeight :
     source instanceof HTMLImageElement ? source.naturalHeight : source.height
-  const scale = Math.min(width / w, height / h)
-  const x = (width - w * scale) / 2, y = (height - h * scale) / 2
+  const scale = Math.min(width / w, height / h) * (layer?.size ?? 1)
+  const dx = width - w * scale, dy = height - h * scale
+  let x = dx / 2, y = dy / 2
+  if (layer && layer.size < 1) {
+    if (layer.position !== 'center') {
+      const pad = Math.min(dx / 2, dy / 2, 28)
+      x = layer.position.endsWith('l') ? pad : dx - pad
+      y = layer.position.startsWith('t') ? pad : dy - pad
+    }
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(x - 4, y - 4, w * scale + 8, h * scale + 8)
+  }
   ctx.drawImage(source, x, y, w * scale, h * scale)
 }
 
@@ -80,7 +90,7 @@ function title(ctx: Context, scene: Scene) {
 
 // Preview and export always use the same 720p space and scene-relative clock.
 export function drawFrame(ctx: Context, scenes: Scene[], index: number, time: number,
-  main: Picture | null, side: Picture | null, paused = false) {
+  main: Picture | null, side: Picture | null, paused = false, overlay?: {layer: Layer, picture: Picture | null}) {
   const scene = scenes[index]
   ctx.fillStyle = main ? '#111827' : scene.background
   ctx.fillRect(0, 0, width, height)
@@ -91,6 +101,7 @@ export function drawFrame(ctx: Context, scenes: Scene[], index: number, time: nu
   } else if (main) contain(ctx, main)
   else title(ctx, scene)
 
+  if (overlay?.picture) contain(ctx, overlay.picture, overlay.layer)
   for (const item of scene.captions) {
     if (item.text.trim() && time >= item.from && time < item.to) caption(ctx, item, !!scene.news)
   }

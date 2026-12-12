@@ -1,6 +1,6 @@
 {
-  "appVersion": "0.1.0",
-  "capturedAt": "2026-12-12T07:03:36.196Z",
+  "appVersion": "0.2.0",
+  "capturedAt": "2026-12-12T08:52:06.304Z",
   "browser": "156.0.8078.79",
   "entries": [
     {
@@ -868,6 +868,60 @@
       }
     },
     {
+      "topic": "sound",
+      "step": 4,
+      "filename": "sound-4-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 4,
+      "filename": "sound-4.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 5,
+      "filename": "sound-5-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 5,
+      "filename": "sound-5.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 6,
+      "filename": "sound-6-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 6,
+      "filename": "sound-6.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
       "topic": "split",
       "step": 1,
       "filename": "split-1-p.jpg",
@@ -970,6 +1024,78 @@
       "topic": "start",
       "step": 3,
       "filename": "start-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "timeline",
+      "step": 1,
+      "filename": "timeline-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "timeline",
+      "step": 1,
+      "filename": "timeline-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "timeline",
+      "step": 2,
+      "filename": "timeline-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "timeline",
+      "step": 2,
+      "filename": "timeline-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "timeline",
+      "step": 3,
+      "filename": "timeline-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "timeline",
+      "step": 3,
+      "filename": "timeline-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "timeline",
+      "step": 4,
+      "filename": "timeline-4-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "timeline",
+      "step": 4,
+      "filename": "timeline-4.jpg",
       "viewport": {
         "width": 1280,
         "height": 800

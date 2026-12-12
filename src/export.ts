@@ -1,3 +1,4 @@
+import {layerSpans,sourceTime} from './layers'
 import {
   AudioBufferSink, AudioBufferSource, BlobSource, BufferTarget, CanvasSink, CanvasSource,
   Input, MP3, MP4, Mp4OutputFormat, OGG, Output, Quality, WAVE, WEBM, WebMOutputFormat,
@@ -139,36 +140,45 @@ export async function exportVideo(project: Project, progress: (ratio: number) =>
     await output.start()
     let start = 0, frame = 0
     for (const [index, scene] of project.scenes.entries()) {
-      signal.throwIfAborted()
-      const readers = new Readers()
-      try {
-        // Use absolute frame numbers to prevent per-scene rounding drift.
-        const end = start + scene.length
-        const last = Math.ceil(end * fps - 1e-7)
-        const times = Array.from({length:last - frame}, (_, i) => Math.max(0, (frame + i) / fps - start))
-        const main = await readers.picture(scene.media, scene.offset, times)
-        const side = await readers.picture(visibleSide(scene), scene.offset, times)
-        const live = await readers.sound(scene.media, scene.offset, scene.volume, scene.length)
-        const voice = await readers.sound(scene.voice, scene.voiceOffset, scene.voiceVolume, voiceDuration(scene))
-        const samples = Math.round(end * rate) - Math.round(start * rate)
-        for (let i = 0; i < samples; i += rate) {
-          signal.throwIfAborted()
-          const mix = new AudioBuffer({ numberOfChannels: 2, sampleRate: rate, length: Math.min(rate, samples - i) })
-          await live(mix, i / rate)
-          await voice(mix, i / rate)
-          await audio.add(mix)
-          const until = Math.min(last, Math.ceil((start + i / rate + 1) * fps))
-          while (frame < until) {
-            signal.throwIfAborted()
-            drawFrame(ctx, project.scenes, index, Math.max(0, frame / fps - start), await main(), await side())
-            await video.add(frame / fps, 1 / fps)
-            frame++
-            if (frame % 5 === 0) progress(Math.min(.97, frame / (fps * seconds) * .97))
+      for (const part of layerSpans(project, index)) {
+        signal.throwIfAborted()
+        const readers = new Readers()
+        try {
+          // Use absolute frame numbers to prevent per-scene rounding drift.
+          const length = part.to - part.from, end = start + length
+          const {overlay, sound} = part
+          const last = Math.ceil(end * fps - 1e-7)
+          const times = Array.from({length:last - frame}, (_, i) => Math.max(0, (frame + i) / fps - start))
+          const main = await readers.picture(scene.media, scene.offset + part.from, times)
+          const side = await readers.picture(visibleSide(scene), scene.offset + part.from, times)
+          const picture = await readers.picture(overlay?.media, overlay ? sourceTime(overlay, start) : 0, times)
+          const mixers = [
+            await readers.sound(scene.media, scene.offset + part.from, scene.volume, length),
+            await readers.sound(scene.voice, scene.voiceOffset + part.from, scene.voiceVolume, Math.min(length, voiceDuration(scene) - part.from)),
+          ]
+          for (const layer of [overlay, sound]) {
+            if (layer) mixers.push(await readers.sound(layer.media, sourceTime(layer, start), layer.volume, length))
           }
+          const samples = Math.round(end * rate) - Math.round(start * rate)
+          for (let i = 0; i < samples; i += rate) {
+            signal.throwIfAborted()
+            const mix = new AudioBuffer({ numberOfChannels: 2, sampleRate: rate, length: Math.min(rate, samples - i) })
+            for (const mixSource of mixers) await mixSource(mix, i / rate)
+            await audio.add(mix)
+            const until = Math.min(last, Math.ceil((start + i / rate + 1) * fps))
+            while (frame < until) {
+              signal.throwIfAborted()
+              drawFrame(ctx, project.scenes, index, part.from + Math.max(0, frame / fps - start), await main(), await side(),
+                false, overlay ? {layer: overlay, picture: await picture()} : undefined)
+              await video.add(frame / fps, 1 / fps)
+              frame++
+              if (frame % 5 === 0) progress(Math.min(.97, frame / (fps * seconds) * .97))
+            }
+          }
+          start = end
+        } finally {
+          await readers.close()
         }
-        start = end
-      } finally {
-        await readers.close()
       }
     }
     signal.throwIfAborted()

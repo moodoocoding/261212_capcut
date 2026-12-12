@@ -1,0 +1,63 @@
+import {duration,limit,uid,type Asset,type Layer,type Project} from './types'
+
+export const isAudio=(l:Layer)=>l.media.kind==='audio'
+export const sceneStart=(p:Project,i:number)=>p.scenes.slice(0,i).reduce((a,s)=>a+s.length,0)
+export const sourceTime=(l:Layer,at:number)=>Math.max(0,l.offset+at-l.start)
+export const layerEnd=(l:Layer)=>l.start+l.length
+
+export function validateLayers(p:Project) {
+  for (const audio of [true,false]) {
+    const track=(p.layers??[]).filter(l=>isAudio(l)===audio).sort((a,b)=>a.start-b.start)
+    if(track.length>limit) throw Error('한 줄에 20개까지 넣을 수 있어요.')
+    let end=0
+    for(const l of track) {
+      if(l.start<end-1e-6) throw Error('같은 줄의 다른 자료와 겹쳐요. 빈 곳에 넣어 주세요.')
+      if(!(l.length>0 && l.start>=0 && layerEnd(l)<=duration(p)+1e-6 && l.offset>=0 &&
+        (l.media.kind==='image' || l.offset+l.length<=l.media.duration+1e-6) &&
+        l.volume>=0 && l.volume<=1 && l.size>=.15 && l.size<=1)) throw Error('추가한 자료의 길이나 위치를 확인해 주세요.')
+      end=layerEnd(l)
+    }
+  }
+}
+
+export function makeLayer(p:Project,media:Asset,start:number):Layer {
+  const audio=media.kind==='audio'
+  const lane=(p.layers??[]).filter(l=>isAudio(l)===audio)
+  if(lane.length>=limit) throw Error('한 줄에 20개까지 넣을 수 있어요.')
+  if(lane.some(l=>start>=l.start && start<layerEnd(l)-1e-6)) throw Error('이 자리에 이미 자료가 있어요. 빨간 막대를 빈 곳으로 옮겨요.')
+  const end=Math.min(duration(p),...lane.filter(l=>l.start>start).map(l=>l.start))
+  const length=Math.min(end-start,media.duration)
+  if(length<.05) throw Error('넣을 자리가 너무 짧아요. 빨간 막대를 앞으로 옮겨요.')
+  return {id:uid(),media,start,length,offset:0,volume:audio ? .45 : 0,size:.35,position:'tr'}
+}
+
+// Slice the timeline for scene-only previews and shorten it after a deletion.
+export function sliceLayers(p:Project,start:number,length:number) {
+  return (p.layers??[]).flatMap(l=>{
+    const at=Math.max(l.start,start), end=Math.min(layerEnd(l),start+length)
+    if(end-at<1e-6) return []
+    return [{...l,start:at-start,offset:sourceTime(l,at),length:end-at}]
+  })
+}
+
+// Each span has one fixed set of active sources, shared by preview and export.
+export function layerSpans(p:Project,index:number) {
+  const base=sceneStart(p,index), length=p.scenes[index].length
+  const clips=(p.layers??[]).filter(l=>l.start<base+length && layerEnd(l)>base)
+  const cuts=clips.flatMap(l=>[l.start-base,layerEnd(l)-base])
+    .filter(t=>t>1e-6 && t<length-1e-6).sort((a,b)=>a-b)
+  const points=[0,...cuts.filter((t,i)=>!i || t-cuts[i-1]>1e-6),length]
+  return points.slice(1).map((to,i)=>{
+    const from=points[i], at=base+(from+to)/2
+    const active=clips.filter(l=>l.start<=at && layerEnd(l)>at)
+    return {from,to,overlay:active.find(l=>!isAudio(l)),sound:active.find(isAudio)}
+  })
+}
+
+export function locate(p:Project, seconds:number) {
+  let index=0
+  while (index < p.scenes.length-1 && seconds>=p.scenes[index].length) {
+    seconds-=p.scenes[index++].length
+  }
+  return {index,time:seconds}
+}

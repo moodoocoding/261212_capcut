@@ -4,6 +4,8 @@ import {NewsPanel} from './NewsPanel'
 import {newsScene} from './newsRender'
 import {splitScene} from './edit'
 import {newCaption,newProject, newScene, uid, type Asset, type Scene, type Project} from './types'
+import {Timeline} from './shell/Timeline'
+import {readAsset} from './media'
 import {Player} from './Player'
 import {Tools} from './Tools'
 import {lessons, type LessonId} from './guideLessons'
@@ -67,6 +69,7 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
   const [saved,save]=useState<Project>()
   const [fade,chooseFade]=useState(false)
   const [name,rename]=useState('')
+  const head=useRef<((at:number)=>void)|null>(null)
   const area=useRef<HTMLDivElement>(null)
   const stop=useRef<number|undefined>(undefined)
   useEffect(()=>{if(!active) play(false)},[active])
@@ -170,8 +173,19 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
             change({...p,index:0,time:3,scenes:[{...first,fade},p.scenes[1]]})
             if(!fade) notify('바로 잇기는 한 번에 바뀌어요. 천천히 바꾸기를 골라 봐요.')
           })}</>,'',first.fade)
+      case 'timeline': {
+        const picture=p.layers?.some(l=>l.media.kind!=='audio')
+        const music=p.layers?.some(l=>l.media.kind==='audio')
+        const explain=()=>notify('이번에는 영상 겹치기와 소리 넣기를 해 봐요.')
+        return task(!stage?0:!picture?1:3,'눈금을 누른 다음, 영상 겹치기와 소리 넣기를 해 봐요.',
+          <Timeline project={p} playing={playing} head={head} pause={()=>play(false)} notify={notify}
+            practice={async audio=>audio?readAsset(await (await fetch('/examples/chime.wav')).blob()):data.school}
+            select={()=>seek(0)} readOnly={false} move={explain} transition={explain} add={explain} remove={explain}
+            help={()=>review(0)} seek={at=>{advance(1);seek(at)}} apply={(layers,time)=>{change({...p,layers,time});return true}}/>,
+          !stage?'ruler':!picture?'add-overlay':'add-audio',!!(picture&&music&&stage))
+      }
       case 'sound':
-        return task(scene.voice?2:1,'예제 녹음을 넣고 촬영 소리를 절반 이하로 낮춰요.',
+        return task(scene.voice?5:1,'예제 녹음을 넣고 촬영 소리를 절반 이하로 낮춰요.',
           tools('sound'),'voice',!!scene.voice&&scene.volume<=.5&&scene.voiceVolume>0)
       case 'news': case 'camera': {
         const camera=id==='camera'
@@ -276,7 +290,7 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
   const full=id==='play'&&stage===1
   return <div className={'vg-layout vg-exercise'+(full?' vg-full':'')} ref={area}>
     <div>
-      <div className="vg-screen"><Player key={run} project={p} playing={playing&&active} onTime={(index,time)=>{
+      <div className="vg-screen"><Player key={run} project={p} playing={playing&&active} onFrame={t=>head.current?.(t)} onTime={(index,time)=>{
         set(prev=>({...prev,index,time}))
         if(stop.current!==undefined && time>=stop.current) play(false)
       }} onEnd={()=>play(false)} notify={notify}/></div>

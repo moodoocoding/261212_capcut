@@ -23,13 +23,19 @@ export type Scene = {
   voice?:Asset; voiceOffset:number; voiceLength?:number; voiceVolume:number;
   captions:Caption[]; scriptDraft?:string; news?:News; credit:string
 }
+// Layer start is absolute on the project clock. Offset is in the source file.
+export type Layer = {
+  id:string; media:Asset; start:number; offset:number; length:number; volume:number
+  size:number; position:'tl'|'tr'|'bl'|'br'|'center'
+}
 export type Project = {
+  layers?:Layer[]
   id:string; name:string; updated:number; scenes:Scene[]; index:number; time:number // time relative to scene, clamp on seek
 }
-export type Topic = 'start'|'media'|'cut'|'captions'|'sound'|'news'|'transition'|'save'|'resume'|'order'|'camera'|'backup'
+export type Topic = 'timeline'|'start'|'media'|'cut'|'captions'|'sound'|'news'|'transition'|'save'|'resume'|'order'|'camera'|'backup'
 export type Notify = (message:string)=>void
 export type Controls = {
-  scene:Scene; time:number; // selected scene time
+  layers?:Layer[]; scene:Scene; time:number; // selected scene time
   update:(scene:Scene)=>boolean|void; // commit change to scene
   seek:(seconds:number)=>void; // local time
   pause:()=>void; notify:Notify; help:(topic:Topic)=>void

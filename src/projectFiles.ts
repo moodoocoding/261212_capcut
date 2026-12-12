@@ -1,3 +1,4 @@
+import { validateLayers } from './layers'
 import { maxBytes, tooLarge } from './media'
 import { duration, limit, maxCaptions, maxDuration, type Asset, type Project } from './types'
 
@@ -9,17 +10,20 @@ export function projectAssets(project: Project) {
   }
   const assets = new Map<string, Asset>()
   let bytes = 0
-  for (const scene of project.scenes) {
+  validateLayers(project)
+  const sources = project.scenes.flatMap(scene => {
     if (scene.captions.length > maxCaptions) throw new Error('한 장면에 자막을 1,000개까지 넣을 수 있어요.')
-    for (const asset of [scene.media, scene.news?.side, scene.voice]) {
-      if (!asset) continue
-      const existing = assets.get(asset.id)
-      if (existing && existing.blob !== asset.blob) throw new Error('자료가 겹쳤어요. 다시 넣어 주세요.')
-      if (existing) continue
-      bytes += asset.blob.size
-      if (bytes > maxBytes) throw new Error(tooLarge)
-      assets.set(asset.id, asset)
-    }
+    return [scene.media, scene.news?.side, scene.voice]
+  })
+  for (const layer of project.layers ?? []) sources.push(layer.media)
+  for (const asset of sources) {
+    if (!asset) continue
+    const existing = assets.get(asset.id)
+    if (existing && existing.blob !== asset.blob) throw new Error('자료가 겹쳤어요. 다시 넣어 주세요.')
+    if (existing) continue
+    bytes += asset.blob.size
+    if (bytes > maxBytes) throw new Error(tooLarge)
+    assets.set(asset.id, asset)
   }
   return assets
 }

@@ -30,22 +30,6 @@
 .vr-strip-top span{font-size:15px;color:var(--muted);font-weight:600}
 .vr-strip-top button{font-size:15px;padding:0 9px;gap:5px}
 .vr-strip-top div:first-child button{color:var(--muted)}
-.vr-story{display:flex;align-items:center;position:relative;gap:5px;overflow:auto;padding:5px;scrollbar-width:thin}
-.vr-frame,.vr-add{height:clamp(76px,10.7vh,110px)}
-.vr-frame{border-radius:12px;position:relative;flex:1 1 120px;min-width:120px;max-width:29%;color:white;touch-action:pan-y;user-select:none}
-.vr-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none}
-.vr-frame b,.vr-frame em{position:absolute;background:#091832ce;border-radius:8px;line-height:1.4;font-size:14px;font-weight:680;font-style:normal;padding:2px 7px}
-.vr-frame span{max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vr-frame b{top:6px;left:6px;min-width:24px}
-.vr-frame em{bottom:5px;right:6px}
-.vr-frame[aria-pressed=true]{outline:3px solid var(--blue);box-shadow:0 0 0 5px #cfddff}
-.vr-frame:focus-visible{outline:3px solid #b04b0e}
-.vr-frame[aria-pressed=true] b{background:var(--blue)}
-.vr-frame.vr-target{outline:4px solid #068072}
-.vr-transition,.vr-add{font-size:14px;flex-direction:column;gap:3px;color:var(--muted)}
-.vr-transition{min-width:55px;min-height:66px}
-.vr-transition[aria-pressed=true]{background:var(--pale);color:var(--blue)}
-.vr-add{color:#214bd0;border:2px dashed #abc0ff;flex:0 0 115px;background:#f3f6ff;margin-left:11px}
 .vr-review{display:grid;overflow:auto;max-height:165px;scrollbar-width:thin}
 .vr-review button{gap:6px;justify-content:end;font-size:15px}
 .vr-review button span{flex:1;text-align:left}
@@ -61,7 +45,6 @@
   .vr-tabs button{min-height:50px}
   .vr-transport{padding:2px 11px;min-height:52px}
   .vr-strip{padding:3px 13px 7px}
-  .vr-frame,.vr-add{height:68px}
 }
 @media(max-width:1100px){
   .vr-edit{width:97%}
@@ -71,20 +54,13 @@
   .vr-guide-button{padding:0 9px;margin-left:0}
   .vr-guide-button::before{display:none}
   .vr-save{padding:0 12px}
-  .vr-frame{min-width:112px}
-  .vr-transition{min-width:48px}
-  .vr-add{flex-basis:94px;margin-left:6px}
-  .vr-story{gap:3px}
 }
 @media(max-width:850px),(orientation:portrait){
   .vr-edit{width:96%;grid-template-columns:100%;margin-top:14px;gap:14px}
   .vr-strip{grid-row:2}
   .vr-tabs button{flex-direction:row;gap:7px;min-height:52px}
   .vr-panel-scroll{height:auto;flex:auto;overflow:visible}
-  .vr-frame{min-width:88px;max-width:32%}
-  .vr-add{flex-basis:80px}
   .vr-strip{padding:5px 13px 11px}
-  .vr-frame,.vr-add{height:clamp(80px,13vw,110px)}
 }
 @media(max-width:760px){
   .vr-guide-button span,.vr-strip-top>div:first-child button{display:none}
@@ -114,7 +90,6 @@
   .vr-transport span,.vr-transport .vr-local-play{font-size:13px}
   .vr-strip{padding:2px 8px 8px}
   .vr-strip-top span{display:none}
-  .vr-frame{min-width:112px}
   .vr-watch .vr-transport input{flex-basis:42%}
   .vr-strip-top>div:first-child button{display:inline-flex}
 }

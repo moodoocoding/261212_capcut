@@ -1,4 +1,5 @@
-import {useEffect, useRef, useState} from 'react'
+import {locate, sliceLayers, sceneStart} from '../layers'
+import {useMemo, useEffect, useRef, useState} from 'react'
 import {BookOpen, Captions, CheckCircle2, Download, House, Images, Maximize, Pause, Pencil, Play, Redo2, RotateCcw, Scissors, Tv, Undo2, Volume2} from 'lucide-react'
 import type {Active} from '../App'
 import {duration, limit, maxDuration, newScene, type Notify, type Project, type Scene} from '../types'
@@ -21,14 +22,6 @@ const tabs = [
 type Tab = (typeof tabs)[number][0]
 type Mode = 'add'|'replace'|'studio'|'decorate'|'rename'|'finish'|'export'|'transition'
 type Props = {active:Active; home:()=>void; notify:Notify; help:Help}
-
-function locate(p:Project, seconds:number) {
-  let index=0
-  while (index < p.scenes.length-1 && seconds>=p.scenes[index].length) {
-    seconds-=p.scenes[index++].length
-  }
-  return {index,time:seconds}
-}
 
 function startTab(s:Scene):Tab {
   return s.news?'news':s.media?'cut':'media'
@@ -53,13 +46,24 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   const panel=useRef<HTMLDivElement>(null)
   const wideClose=useRef<HTMLButtonElement>(null)
   const {saved,error,flush,schedule}=useSave(active.project,active.fresh,readOnly)
+  const lastFrame=useRef<number|null>(null)
+  const head=useRef<(seconds:number)=>void>(null)
+  const layers=useMemo(()=>sliceLayers(p,sceneStart(p,index),scene.length),[p.layers,scenes,index])
   const total=duration(p)
   const elapsed=scenes.slice(0,index).reduce((sum,s)=>sum+s.length,0)+time
   const maxLength=maxDuration-total+scene.length
   function pause() {
     until.current=null
     setPlaying(false)
-    if (playing) schedule(work.project)
+    if (playing) {
+      if(lastFrame.current!==null) {
+        const at=locate(work.project,lastFrame.current)
+        work.go(at.index,at.time)
+        render(work.project)
+      }
+      lastFrame.current=null
+      schedule(work.project)
+    }
   }
   function go(i:number,t=0) {
     pause()
@@ -68,6 +72,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     schedule(work.project)
   }
   function play(range?:{from:number;to:number}) {
+    lastFrame.current=null
     if (range) {
       work.go(index,range.from)
       until.current={index,time:range.to}
@@ -105,6 +110,10 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     pause()
     try {
       action()
+      const end=duration(work.project)
+      if(end<total && p.layers?.some(l=>l.start+l.length>end+1e-6)) {
+        notify('작품 끝에 맞춰 겹친 화면이나 소리도 줄였어요. 되돌리면 함께 돌아와요.')
+      }
       render(work.project)
       schedule(work.project)
       return true
@@ -154,8 +163,8 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     } catch(err) {notify(message(err))}
   }
   function remove() {
-    change(()=>work.remove())
-    notify((index+1)+'번 장면을 뺐어요. 되돌리기를 누르면 다시 넣을 수 있어요.')
+    if(change(()=>work.remove()) && !p.layers?.some(l=>l.start+l.length>duration(work.project)+1e-6))
+      notify((index+1)+'번 장면을 뺐어요. 되돌리기를 누르면 다시 넣을 수 있어요.')
   }
   function add() {
     if (scenes.length>=limit) return notify('한 작품에 20장면까지 넣을 수 있어요. 다른 장면을 먼저 빼요.')
@@ -175,7 +184,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     document.addEventListener('visibilitychange',stop)
     return ()=>{document.removeEventListener('keydown',leave);document.removeEventListener('visibilitychange',stop)}
   },[wide,playing])
-  const controls={scene,time,update,seek:(t:number)=>go(work.project.index,t),pause,notify,help,maxLength}
+  const controls={scene,layers,time,update,seek:(t:number)=>go(work.project.index,t),pause,notify,help,maxLength}
   const status=readOnly?'읽기 전용':error?'저장되지 않았어요':saved?'이 기기에 저장됨 · '+new Date(saved).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'저장 중…'
   const activeTabs=tabs.filter(([id])=>id!=='news' || scene.news)
   return <>
@@ -200,7 +209,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     <main className={'vr-edit'+(wide?' vr-watch':'')}>
       <section className="vr-monitor" data-help="preview" aria-label="미리보기">
         <div className="screen">
-          <Player key={run} project={p} playing={playing} onTime={onTime} onEnd={pause} notify={notify}/>
+          <Player key={run} project={p} playing={playing} onTime={onTime} onFrame={at=>{lastFrame.current=at;head.current?.(at)}} onEnd={pause} notify={notify}/>
         </div>
         <div className="vr-transport vr-row">
           <button className="primary" data-help="play" aria-label={playing?'멈춤':'전체 재생'} title={playing?'멈춤':'전체 재생'} onClick={()=>playing?pause():play()}>
@@ -225,7 +234,9 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
               addNews={()=>scene.news?setTab('news'):show('decorate')}/>}
         </div>
       </aside>
-      {!wide && <Timeline project={p} select={go} readOnly={readOnly} move={(a,b)=>change(()=>work.move(a,b))}
+      {!wide && <Timeline project={p} head={head} playing={playing} pause={pause} notify={notify}
+        seek={at=>{const pos=locate(p,at);go(pos.index,pos.time)}}
+        apply={(layers,at)=>change(()=>work.edit({...p,layers,...locate(p,at)}))} select={go} readOnly={readOnly} move={(a,b)=>change(()=>work.move(a,b))}
         add={add} remove={remove} transition={i=>{setBoundary(i);show('transition')}} help={help}/>}
     </main>
     {mode==='transition' && <Transition project={p} index={boundary} close={close} help={help} notify={notify} readOnly={readOnly}

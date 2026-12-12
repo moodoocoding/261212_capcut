@@ -1,0 +1,125 @@
+// npm run build && node scripts/timeline.mjs. Only bundled media in an isolated browser profile.
+import { chromium, expect } from '@playwright/test'
+import { resolve } from 'node:path'
+import { preview } from 'vite'
+
+const server=await preview({preview:{host:'127.0.0.1',port:5342,strictPort:true}})
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'})
+try {
+  const page=await browser.newPage({viewport:{width:1280,height:800},locale:'ko-KR',hasTouch:true,isMobile:true})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const button=name=>page.getByRole('button',{name,exact:true})
+  const item=name=>page.locator('[data-help="'+name+'"]').first()
+  const click=name=>item(name).tap()
+  const example=name=>resolve('public/examples/'+name)
+  const x=async name=>(await item(name).boundingBox()).x
+  const choose=async (type,file)=>{
+    const [chooser]=await Promise.all([page.waitForEvent('filechooser'),click('add-'+type)])
+    await chooser.setFiles(example(file))
+    await item(type+'-clip').waitFor()
+  }
+  const ruler=async seconds=>{
+    const box=await item('ruler').boundingBox()
+    await page.touchscreen.tap(box.x+box.width*seconds/8,box.y+14)
+  }
+  const slider=async (name,value)=>page.getByLabel(name,{exact:true}).evaluate((el,value)=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,String(value))
+    el.dispatchEvent(new Event('input',{bubbles:true}))
+  },value)
+  page.setDefaultTimeout(8000)
+  await page.goto(server.resolvedUrls.local[0])
+  await click('free')
+  await page.locator('dialog input[type=file]').setInputFiles(example('practice.mp4'))
+  await click('sound')
+  await slider('촬영 소리',0)
+  await click('cut')
+  await ruler(4)
+  await click('split')
+  await expect(page.locator('[data-help=scene]')).toHaveCount(2)
+  await ruler(1)
+  await choose('overlay','practice.mp4')
+  await click('overlay-clip')
+  await slider('길이',5)
+  await slider('원본 시작',2)
+  await click('layer-apply')
+  await ruler(2)
+  await choose('audio','chime.wav')
+  const block=await item('audio-clip').boundingBox()
+  const scale=(await item('ruler').boundingBox()).width/8
+  await page.mouse.move(block.x+16,block.y+15)
+  await page.mouse.down()
+  await page.mouse.move(block.x+16+scale,block.y+15,{steps:8})
+  await page.mouse.up()
+  await expect.poll(()=>x('audio-clip')).toBeCloseTo(block.x+scale,0)
+  await click('undo')
+  await expect.poll(()=>x('audio-clip')).toBeCloseTo(block.x,0)
+  await click('redo')
+  await click('audio-clip')
+  await slider('소리 크기',.8)
+  await click('layer-apply')
+  await ruler(.4)
+  const before=await x('playhead')
+  await click('play')
+  await expect.poll(()=>x('playhead'),{timeout:9000}).toBeGreaterThan(before+4*scale)
+  await click('play')
+  expect(await item('scene').getAttribute('aria-pressed')).toBe('false')
+  await click('rename')
+  await page.getByLabel('작품 별칭',{exact:true}).fill('두 영상 겹치기')
+  await page.getByRole('dialog').getByRole('button',{name:'적용',exact:true}).click()
+  await click('finish')
+  await button('적용하고 저장').click()
+  await click('backup')
+  const [backup]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'백업 파일 받기'}).click()])
+  await button('처음 화면으로').click()
+  await page.getByText('두 영상 겹치기',{exact:true}).click()
+  await expect(item('audio-clip')).toBeVisible()
+  await expect(item('overlay-clip')).toBeVisible()
+  await click('finish')
+  await button('적용하고 저장').click()
+  await button('처음 화면으로').click()
+  await click('restore')
+  await page.locator('dialog input[type=file]').setInputFiles(await backup.path())
+  await expect(item('audio-clip')).toBeVisible()
+  await expect(item('overlay-clip')).toBeVisible()
+  console.log('영상 겹치기, 소리 이동, 되돌리기, 장면 사이 재생 막대 이동, 저장·백업 복원 통과')
+  await click('save')
+  await button('영상 만들기').click()
+  const video=page.locator('dialog video')
+  await video.waitFor({timeout:90000})
+  const result=await video.evaluate(async el=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=1280
+    canvas.height=720
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    const border=[]
+    for(const t of [.3,1.5,4.5,7]){
+      await new Promise(resolve=>{el.onseeked=resolve;el.currentTime=t})
+      ctx.drawImage(el,0,0)
+      const pixels=ctx.getImageData(802,38,1,200).data
+      border.push(pixels.filter((_,i)=>i%4!==3).reduce((n,v)=>n+(v>230?1:0),0))
+    }
+    const ac=new AudioContext()
+    const pcm=await ac.decodeAudioData(await (await fetch(el.src)).arrayBuffer())
+    const peak=sec=>pcm.getChannelData(0).slice(sec*pcm.sampleRate,(sec+.3)*pcm.sampleRate)
+      .reduce((max,v)=>Math.max(max,Math.abs(v)),0)
+    await ac.close()
+    return {duration:el.duration,border,peak:[peak(2),peak(3.1),peak(4.1),peak(5.5)]}
+  })
+  console.log(result)
+  expect(Math.abs(result.duration-8)).toBeLessThan(.1)
+  expect(result.border.map(v=>v>550)).toEqual([false,true,true,false])
+  expect(result.peak.map(v=>v>.01)).toEqual([false,true,true,false])
+  await button('편집으로').click()
+  await page.setViewportSize({width:800,height:1280})
+  await button('타임라인 확대').tap()
+  await item('ruler').press('End')
+  await expect(item('playhead')).toBeInViewport()
+  await item('ruler').press('Home')
+  await expect(item('playhead')).toBeInViewport()
+  expect(errors).toEqual([])
+  console.log('완성 파일의 겹친 영상, 음악 시작과 끝, 확대와 세로 화면 확인 통과')
+} finally {
+  await browser.close()
+  await server.close()
+}

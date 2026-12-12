@@ -148,6 +148,7 @@ export function Exporter({project:p,close,help,fix}:Props & {fix:(index:number,c
       <p className="vr-note">발표용 영상 한 개를 만들어요. 나중에 고칠 작품은 ‘오늘은 여기까지’에서 따로 저장해요.</p>
       <div className="vr-prompt">
         <strong>발표 전에 확인해요</strong>
+        {!!p.layers?.length && <p>추가한 영상과 음악도 사용할 수 있는 자료인지 확인해요.</p>}
         <p>얼굴·명찰·목소리 사용 허락을 받았나요? 자료 출처와 날짜, 뉴스 제목과 인터뷰 내용도 확인해요.</p>
         {conflicts.some(Boolean) && <div className="vr-review">
           <p>같은 자리에 자막이 겹쳐요. 글이 나오는 시간이나 위치를 바꿔요.</p>

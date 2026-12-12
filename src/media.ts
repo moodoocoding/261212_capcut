@@ -43,7 +43,7 @@ async function readRecording(file: Blob): Promise<Asset> {
   const { Input, BlobSource, MP4, WEBM, WAVE, OGG, MP3, CanvasSink, AudioSampleSink } = await import('mediabunny')
   // A closed set of local formats excludes playlists with remote references.
   const input = new Input({ source: new BlobSource(file), formats: [MP4, WEBM, WAVE, OGG, MP3] })
-  let reason = invalid
+  let reason = file.type.startsWith('audio/') ? '이 소리를 읽을 수 없어요. MP3, WAV 또는 M4A 파일을 골라요.' : invalid
   try {
     const format = await input.getFormat()
     const video = await input.getPrimaryVideoTrack()

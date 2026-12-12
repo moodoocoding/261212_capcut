@@ -1,34 +1,100 @@
-import {Fragment, useEffect, useRef, useState} from 'react'
-import {ArrowLeft, ArrowRight, Blend, Check, CircleHelp, Play, Plus, Trash2} from 'lucide-react'
-import type {Project, Notify} from '../types'
+import {Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject} from 'react'
+import {ArrowLeft, ArrowRight, Blend, ChevronLeft, ChevronRight, Check, CircleHelp, Mic, Music, PictureInPicture2, Play, Plus, Trash2, ZoomIn, ZoomOut} from 'lucide-react'
+import {duration,voiceDuration,type Project,type Notify,type Asset,type Layer} from '../types'
+import {isAudio,makeLayer,sceneStart,sliceLayers} from '../layers'
+import {readAsset,remainingSpace} from '../store'
 import {Player} from '../Player'
-import {Dialog, type Help} from './common'
+import {Dialog, message, type Help} from './common'
+import {bounds, LayerDialog, seconds} from './LayerDialog'
+import './timeline.css'
 
 type TimelineProps = {
   project:Project; select:(index:number)=>void; move:(from:number,to:number)=>void;
   add:()=>void; remove:()=>void; transition:(index:number)=>void; help:Help; readOnly:boolean
+  playing:boolean; pause:()=>void; notify:Notify; seek:(at:number)=>void
+  head:RefObject<((seconds:number)=>void)|null>
+  apply:(layers:Layer[],at:number)=>boolean
+  practice?:(audio:boolean)=>Promise<Asset>
 }
-export function Timeline({project,select,move,add,remove,transition,help,readOnly}:TimelineProps) {
-  const {index, scenes}=project
+
+export function Timeline({project,select,move,add,remove,transition,help,readOnly,
+  head,seek,apply,playing,pause,notify,practice}:TimelineProps) {
+  const {index,scenes,layers=[]}=project
+  const total=duration(project), elapsed=sceneStart(project,index)+project.time
   const strip=useRef<HTMLDivElement>(null)
+  const grid=useRef<HTMLDivElement>(null)
+  const cursor=useRef<HTMLDivElement>(null)
+  const video=useRef<HTMLInputElement>(null)
+  const audio=useRef<HTMLInputElement>(null)
   const drag=useRef<{from:number; x:number; y:number}|undefined>(undefined)
   const [over,setOver]=useState<number>()
   const suppressClick=useRef(false)
+  const [zoom,setZoom]=useState(1)
+  const [viewport,setViewport]=useState(640)
+  const [editing,setEditing]=useState<Layer>()
+  const [loading,setLoading]=useState(false)
+  const place=(at:number)=>100*at/total+'%'
+  const width=Math.ceil(Math.max(viewport,total*18)*zoom)
+  const scroll=(direction:number)=>strip.current?.scrollBy({left:direction*viewport*.65,behavior:'smooth'})
+  const scale=width/total
+  const step=[.1,.2,.5,1,2,5,10,15,30,60].find(v=>v*scale>=62)??60
+  const alive=useRef(true)
   useEffect(()=>{
+    alive.current=true
+    const observer=new ResizeObserver(([entry])=>setViewport(entry.contentRect.width))
+    observer.observe(strip.current!)
+    return ()=>{alive.current=false;observer.disconnect()}
+  },[])
+  useLayoutEffect(()=>{
     const root=strip.current!
-    const item=root.querySelectorAll<HTMLButtonElement>('[data-index]')[index]
-    if (item.offsetLeft < root.scrollLeft) root.scrollLeft=item.offsetLeft-5
-    else if (item.offsetLeft+item.offsetWidth>root.scrollLeft+root.clientWidth) root.scrollLeft=item.offsetLeft+item.offsetWidth-root.clientWidth+5
-  },[index,scenes.length])
+    const paint=(at:number)=>{
+      const left=Math.min(width,Math.max(0,at*scale))
+      cursor.current!.style.transform='translateX('+Math.min(width-3,left)+'px)'
+      if (left>root.scrollLeft+root.clientWidth-4) root.scrollLeft=left-root.clientWidth*.35
+      else if (left<root.scrollLeft) root.scrollLeft=left-root.clientWidth*.25
+    }
+    head.current=paint
+    if (!playing) paint(elapsed)
+    return ()=>{head.current=null}
+  },[width,total,elapsed,playing,head])
   function stop() {
     drag.current=undefined
     setOver(undefined)
   }
-  return <section className="vr-strip" data-help="timeline" aria-label="장면 순서">
+  function scrub(x:number) {
+    const at=(x-grid.current!.getBoundingClientRect().left)/scale
+    seek(Math.max(0,Math.min(total,Math.round(at*100)/100)))
+  }
+  async function insert(sound:boolean,file?:File) {
+    setLoading(true)
+    try {
+      if(file && !await remainingSpace(file.size)) throw Error('이 기기의 저장 공간을 확인해요.')
+      const media=file?await readAsset(file):await practice!(sound)
+      if(!alive.current) return
+      if(sound!==(media.kind==='audio')) throw Error(sound?'소리 파일을 골라요.':'영상이나 사진을 골라요.')
+      const start=elapsed>=total-.001?0:elapsed
+      const layer=makeLayer(project,media,start)
+      if(apply([...layers,layer],start)) notify((sound?'소리를 넣었어요.':'화면을 겹쳤어요.')+' 색깔 막대를 누르면 고칠 수 있어요.')
+    } catch(err) {if(alive.current) notify(message(err))}
+    finally {if(alive.current) setLoading(false)}
+  }
+  function choose(sound:boolean) {
+    pause()
+    if(practice) void insert(sound)
+    else (sound?audio:video).current?.click()
+  }
+  return <section className="vr-strip" data-help="timeline" aria-label="타임라인">
     <div className="vr-row vr-between vr-strip-top">
       <div className="vr-row">
-        <h2>장면 순서</h2><span>{index+1} / {scenes.length} 장면</span>
-        <button aria-label="장면 순서 따라 하기" onClick={()=>help('order')}><CircleHelp size={18}/></button>
+        <h2>타임라인</h2>
+        <button aria-label="타임라인 따라 하기" onClick={()=>help('timeline')}><CircleHelp size={20}/></button>
+        <span>{index+1} / {scenes.length} 장면</span>
+      </div>
+      <div className="vr-row vr-zoom">
+        {width>viewport+1 && <button aria-label="앞 시간 보기" onClick={()=>scroll(-1)}><ChevronLeft size={20}/></button>}
+        <button aria-label="타임라인 축소" disabled={zoom===1} onClick={()=>setZoom(zoom/2)}><ZoomOut size={19}/></button>
+        <button aria-label="타임라인 확대" disabled={zoom>=8} onClick={()=>setZoom(zoom*2)}><ZoomIn size={19}/></button>
+        {width>viewport+1 && <button aria-label="뒤 시간 보기" onClick={()=>scroll(1)}><ChevronRight size={20}/></button>}
       </div>
       {!readOnly && <div className="vr-row">
         <button data-help="prev" disabled={!index} onClick={()=>move(index,index-1)}><ArrowLeft size={18}/>앞으로</button>
@@ -36,43 +102,123 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
         <button data-help="remove" disabled={scenes.length===1} onClick={remove}><Trash2 size={18}/>빼기</button>
       </div>}
     </div>
-    <div ref={strip} className="vr-story">
-      {scenes.map((s,i)=><Fragment key={s.id}>
-        {i>0 && <button data-help="transition" className="vr-transition" aria-pressed={scenes[i-1].fade}
-          aria-label={i+'번과 '+(i+1)+'번 사이 전환'} onClick={()=>transition(i-1)}>
-          <Blend size={22}/>{scenes[i-1].fade?'천천히':'전환'}
-        </button>}
-        <button className={'vr-frame'+(over===i?' vr-target':'')} data-index={i} data-help="scene"
-          aria-label={`${i+1}번 장면, ${s.news?.title || s.label || (s.media?.kind==='video'?'영상':'사진')}, ${+s.length.toFixed(1)}초`}
-          aria-pressed={i===index}
-          onClick={e=>{if (!suppressClick.current || !e.detail) select(i)}}
-          onPointerDown={e=>{
-            suppressClick.current=false
-            if (readOnly || e.button!==0 || !e.isPrimary) return
-            e.currentTarget.setPointerCapture(e.pointerId)
-            drag.current={from:i,x:e.clientX,y:e.clientY}
-          }}
-          onPointerMove={e=>{
-            const d=drag.current
-            if (!d || Math.hypot(d.x-e.clientX,d.y-e.clientY)<10) return
-            suppressClick.current=true
-            const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-index]')
-            setOver(target?Number(target.dataset.index):undefined)
-          }}
-          onPointerUp={()=>{
-            if (drag.current && over!==undefined && i!==over) move(i,over)
-            stop()
-          }}
-          onPointerCancel={stop}
-          style={{backgroundColor:s.background}}>
-          {s.media?.thumb || s.news?.side?.thumb ? <img alt="" draggable={false} src={s.media?.thumb || s.news?.side?.thumb}/> :
-            <span>{s.news?.title || s.label || '글 화면'}</span>}
-          <b>{i+1}</b><em>{+s.length.toFixed(1)}초</em>
-        </button>
-      </Fragment>)}
-      {!readOnly && <button className="vr-add" data-help="add" onClick={add}><Plus/>장면 추가</button>}
+    <div className="vr-tracks">
+      <div className="vr-lanes">
+        <strong>{seconds(elapsed)}</strong>
+        <button data-help="add" disabled={readOnly} onClick={add}><Plus size={18}/>장면 추가</button>
+        <button data-help="add-overlay" disabled={readOnly||loading} onClick={()=>choose(false)}><PictureInPicture2 size={18}/>영상 겹치기</button>
+        <button data-help="add-audio" disabled={readOnly||loading} onClick={()=>choose(true)}><Music size={17}/>소리 넣기</button>
+      </div>
+      <div className="vr-track-scroll" ref={strip}>
+        <div ref={grid} className="vr-grid" style={{width}}>
+          <div className="vr-ruler" data-help="ruler" role="slider" tabIndex={0} aria-label="타임라인 재생 위치"
+            aria-valuemin={0} aria-valuemax={total} aria-valuenow={elapsed} aria-valuetext={seconds(elapsed)}
+            style={{backgroundSize:(step*scale/5)+'px 6px'}}
+            onKeyDown={e=>{
+              const at=({ArrowRight:elapsed+.1,ArrowLeft:elapsed-.1,Home:0,End:total} as Record<string,number>)[e.key]
+              if(at!=null){e.preventDefault();seek(Math.max(0,Math.min(total,at)))}
+            }}
+            onPointerDown={e=>{if(e.button===0 && e.isPrimary){e.currentTarget.setPointerCapture(e.pointerId);scrub(e.clientX)}}}
+            onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))scrub(e.clientX)}}>
+            {Array.from({length:Math.ceil(total/step)},(_,i)=>
+              <span key={i} style={{left:place(i*step)}}>{seconds(i*step)}</span>)}
+          </div>
+          <div className="vr-story">
+            {scenes.map((s,i)=><Fragment key={s.id}>
+              {i>0 && <button data-help="transition" style={{left:place(sceneStart(project,i))}} className="vr-transition" title="화면 전환" aria-pressed={scenes[i-1].fade}
+                aria-label={i+'번과 '+(i+1)+'번 사이 전환'} onClick={()=>transition(i-1)}>
+                <Blend size={18}/>
+              </button>}
+              <button className={'vr-frame'+(over===i?' vr-target':'')} data-index={i} data-help="scene"
+                aria-label={`${i+1}번 장면, ${s.news?.title || s.label || (s.media?.kind==='video'?'영상':'사진')}, ${+s.length.toFixed(1)}초`}
+                aria-pressed={i===index}
+                onClick={e=>{if (!suppressClick.current || !e.detail) select(i)}}
+                onPointerDown={e=>{
+                  suppressClick.current=false
+                  if (readOnly || e.button!==0 || !e.isPrimary) return
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                  drag.current={from:i,x:e.clientX,y:e.clientY}
+                }}
+                onPointerMove={e=>{
+                  const d=drag.current
+                  if (!d || Math.hypot(d.x-e.clientX,d.y-e.clientY)<10) return
+                  suppressClick.current=true
+                  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-index]')
+                  setOver(target?Number(target.dataset.index):undefined)
+                }}
+                onPointerUp={()=>{
+                  if (drag.current && over!==undefined && i!==over) move(i,over)
+                  stop()
+                }}
+                onPointerCancel={stop}
+                style={{width:place(s.length),backgroundColor:s.background}}>
+                {s.media?.thumb || s.news?.side?.thumb ? <img alt="" draggable={false} src={s.media?.thumb || s.news?.side?.thumb}/> :
+                  <span>{s.news?.title || s.label || '글 화면'}</span>}
+                <b>{i+1}</b><em>{seconds(s.length)}</em>
+                {s.voice && <i style={{width:100*voiceDuration(s)/s.length+'%'}}><Mic size={13}/>내 목소리</i>}
+              </button>
+            </Fragment>)}
+          </div>
+          {[false,true].map(sound=>{
+            const clips=layers.filter(l=>isAudio(l)===sound)
+            return <div key={String(sound)} className={'vr-lane '+(sound?'vr-music':'vr-pip')}>
+              {!clips.length && <span>{loading?'자료를 읽고 있어요…':sound?'음악이나 효과음을 넣어요':'다른 영상이나 사진을 위에 띄워요'}</span>}
+              {clips.map(l=><LayerBlock key={l.id} layer={l} project={project} scale={scale} readOnly={readOnly}
+                pause={pause} edit={()=>{pause();setEditing(l)}} apply={apply}/>)}
+            </div>
+          })}
+          <div className="vr-head" data-help="playhead" ref={cursor}/>
+        </div>
+      </div>
     </div>
+    {!practice && <>{[false,true].map(sound=>
+      <input hidden key={String(sound)} ref={sound?audio:video} type="file"
+        accept={sound?'audio/*,.wav,.mp3,.m4a,.ogg,.opus,.webm':'video/*,image/jpeg,image/png,image/webp'}
+        onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void insert(sound,file)}}/>)}</>}
+    {loading && !practice && <Dialog title="자료를 읽고 있어요"><progress aria-label="읽는 중"/></Dialog>}
+    {editing && <LayerDialog project={project} layer={editing} apply={apply} close={()=>setEditing(undefined)}/>}
   </section>
+}
+
+function LayerBlock({project,layer,scale,pause,readOnly,edit,apply}:Pick<TimelineProps,'project'|'pause'|'readOnly'|'apply'> & {
+  layer:Layer;scale:number;edit:()=>void
+}) {
+  const drag=useRef<{x:number;start?:number}>(null)
+  const prevent=useRef(false)
+  const sound=isAudio(layer)
+  const title=sound?'추가 소리':layer.media.kind==='image'?'겹친 사진':'겹친 영상'
+  const [at,setAt]=useState<number>()
+  const start=at??layer.start
+  return <button data-help={sound?'audio-clip':'overlay-clip'} disabled={readOnly}
+    style={{left:start*scale,width:layer.length*scale}}
+    aria-label={title+' '+seconds(start)+'부터 '+seconds(layer.length)+' 편집'}
+    onPointerDown={e=>{
+      if(!e.isPrimary || e.button!==0) return
+      pause()
+      prevent.current=false
+      e.currentTarget.setPointerCapture(e.pointerId)
+      drag.current={x:e.clientX}
+    }}
+    onPointerMove={e=>{
+      const d=drag.current
+      if(!d || (!prevent.current && Math.abs(e.clientX-d.x)<6)) return
+      prevent.current=true
+      const {min,end}=bounds(project,layer)
+      const target=layer.start+(e.clientX-d.x)/scale
+      d.start=Math.max(min,Math.min(end-layer.length,Math.round(target*10)/10))
+      setAt(d.start)
+    }}
+    onPointerUp={()=>{
+      const value=drag.current?.start
+      if(value!=null && value!==layer.start) apply(project.layers!.map(l=>l===layer?{...l,start:value}:l),value)
+      drag.current=null
+      setAt(undefined)
+    }}
+    onPointerCancel={()=>{drag.current=null;setAt(undefined)}}
+    onClick={e=>{if(!prevent.current || !e.detail) edit()}}>
+    {sound?<Music size={17}/>:<img alt="" draggable={false} src={layer.media.thumb}/>}
+    <span>{at!=null?seconds(at):(layer.length*scale<136?'':title+' · ')+seconds(layer.length)}</span>
+  </button>
 }
 
 export function Transition({project:p, index, apply, close, notify, help, readOnly}:
@@ -81,7 +227,7 @@ export function Transition({project:p, index, apply, close, notify, help, readOn
   const [fade,setFade]=useState(first.fade)
   const [error,setError]=useState('')
   const [playing,setPlaying]=useState(false)
-  const preview={...p,scenes:[{...first,fade},{...second,fade:false}],index:0,time:Math.max(0,first.length-1)}
+  const preview={...p,layers:sliceLayers(p,sceneStart(p,index),first.length+second.length),scenes:[{...first,fade},{...second,fade:false}],index:0,time:Math.max(0,first.length-1)}
   return <Dialog title="화면 전환" close={close} guide={()=>help('transition')}>
     <div className="screen"><Player project={preview} playing={playing} notify={setError}
       onEnd={()=>setPlaying(false)} onTime={(i,t)=>{if(i===1 && t>=1) setPlaying(false)}}/></div>
