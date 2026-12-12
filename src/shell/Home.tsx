@@ -90,11 +90,14 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
   async function remove(card:Card) {
     setMode('busy')
     try {
-      await deleteProject(card.id)
+      await deleteProject(card.id,card)
       setCards(all=>all.filter(item=>item.id!==card.id))
       close()
       setDeletedIndex(cards.findIndex(item=>item.id===card.id))
-    } catch(err) {fail(err)}
+    } catch(err) {
+      refresh()
+      fail(err)
+    }
   }
   function backupFile(file:File) {
     void begin(async()=>{
