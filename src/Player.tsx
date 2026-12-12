@@ -1,7 +1,7 @@
 import {layerSpans,sceneStart,sourceTime} from './layers'
 import { useEffect, useRef } from 'react'
 import { visibleSide, voiceDuration, type Asset, type Layer, type Notify, type Project } from './types'
-import { drawFrame, height, width } from './render'
+import { drawFrame, height, LayerReadError, width } from './render'
 
 type PlayerProps = {
   project: Project
@@ -133,32 +133,46 @@ export function Player(props: PlayerProps) {
       const base = sceneStart(project, index)
       const spans = layerSpans(project, index)
       const part = spans.find(s => s.to > start + 1e-7) ?? spans[spans.length-1]
-      const {overlay, sound} = part
       const at = origin === undefined ? start : Math.max(start, (performance.now() - origin) / 1000 - base)
       if (at >= part.to && origin !== undefined) return advance()
-      const layer = (key: 'overlay' | 'sound', clip?: Layer) => {
-        if (clip) return media.load(key, clip.media, sourceTime(clip, base + at), clip.volume, signal, clip.offset - clip.start)
+      let videos = [scene.media, visibleSide(scene), ...part.overlays.map(l => l.media)]
+        .filter(asset => asset?.kind === 'video').length
+      const loadLane = async (track: 'overlays' | 'sounds', lane: 1 | 2) => {
+        const key = track + lane
+        const inLane = (l: Layer) => (l.lane ?? 1) === lane
+        const clip = playing || track === 'overlays' ? part[track].find(inLane) : undefined
+        if (clip) {
+          try {
+            return await media.load(key, clip.media, sourceTime(clip, base + at), clip.volume, signal, clip.offset - clip.start)
+          } catch (cause) {
+            throw new LayerReadError(clip, cause)
+          }
+        }
         // When this track is idle, use its one decoder to prepare the next cue.
         // Never block the active picture or play the pending asset early.
-        const next = playing ? spans.find(s => s.from >= part.to && s[key])?.[key] : undefined
+        let next = playing ? spans.find(s => s.from >= part.to && s[track].some(inLane))?.[track].find(inLane) : undefined
+        if (next?.media.kind === 'video' && videos++ >= 2) next = undefined
         void media.load(key, next?.media, next?.offset ?? 0, 0, signal).catch(() => {
           // The normal load reports failures if playback reaches this clip.
         })
         return null
       }
-      const [main, side, voice, picture, music] = await Promise.all([
+      const [main, side, voice, pictures, sounds] = await Promise.all([
         media.load('main', scene.media, at + scene.offset, scene.volume, signal, scene.offset - base),
         media.load('side', visibleSide(scene), at + scene.offset, 0, signal, scene.offset - base),
         media.load('voice', playing && at < voiceEnd ? scene.voice : undefined, at + scene.voiceOffset, scene.voiceVolume, signal, scene.voiceOffset - base),
-        layer('overlay', overlay),
-        layer('sound', playing ? sound : undefined),
+        Promise.all([loadLane('overlays', 1), loadLane('overlays', 2)]),
+        Promise.all([loadLane('sounds', 1), loadLane('sounds', 2)]),
         document.fonts.ready,
       ])
       if (signal.aborted) return
+      const overlays = part.overlays.map(layer => {
+        const picture = pictures[(layer.lane ?? 1) - 1]
+        return {layer, picture: picture instanceof HTMLAudioElement ? null : picture}
+      })
       const draw = (at: number) => {
         drawFrame(ctx, scenes, index, at, main instanceof HTMLAudioElement ? null : main,
-          side instanceof HTMLAudioElement ? null : side, !playing,
-          overlay && !(picture instanceof HTMLAudioElement) ? {layer: overlay, picture} : undefined)
+          side instanceof HTMLAudioElement ? null : side, !playing, overlays)
         if (playing) current.current.onFrame?.(base + at)
       }
       draw(at)
@@ -167,7 +181,7 @@ export function Player(props: PlayerProps) {
         return
       }
       current.current.onTime(index, at)
-      const playable = [main, side, voice, picture, music].filter((el): el is HTMLMediaElement =>
+      const playable = [main, side, voice, ...pictures, ...sounds].filter((el): el is HTMLMediaElement =>
         el instanceof HTMLMediaElement && !el.ended && el.currentTime + .002 < el.duration)
       await Promise.all(playable.map(el => el.paused ? el.play() : undefined))
       if (signal.aborted) return
@@ -176,7 +190,7 @@ export function Player(props: PlayerProps) {
       if (origin === undefined) {
         origin = performance.now() - (base + start) * 1000
         current.current.onStart?.(main instanceof HTMLVideoElement ? main : undefined,
-          picture instanceof HTMLVideoElement ? picture : undefined)
+          pictures.find(picture => picture instanceof HTMLVideoElement))
       }
       let reported = at
 
@@ -207,10 +221,11 @@ export function Player(props: PlayerProps) {
       frame = requestAnimationFrame(tick)
     }
 
-    function failed() {
+    function failed(error?: unknown) {
       if (signal.aborted) return
       media.dispose()
-      current.current.notify('이 장면을 재생할 수 없어요. 자료를 바꾸거나 다시 시도해 보세요.')
+      current.current.notify(error instanceof LayerReadError ? error.message :
+        '이 장면을 재생할 수 없어요. 자료를 바꾸거나 다시 시도해 보세요.')
       if (playing) current.current.onEnd()
     }
     void show(project.index, project.time).catch(failed)

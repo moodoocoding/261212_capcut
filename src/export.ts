@@ -4,7 +4,7 @@ import {
   Input, MP3, MP4, Mp4OutputFormat, OGG, Output, Quality, WAVE, WEBM, WebMOutputFormat,
   canEncodeAudio, canEncodeVideo, type WrappedAudioBuffer,
 } from 'mediabunny'
-import { drawFrame, height, width, type Picture } from './render'
+import { drawFrame, height, LayerReadError, width, type Picture } from './render'
 import { duration, visibleSide, voiceDuration, type Asset, type Project } from './types'
 
 const fps = 30, rate = 48000
@@ -116,9 +116,39 @@ function copyAudio({buffer, timestamp}: WrappedAudioBuffer, output: AudioBuffer,
       const left = Math.min(src.length - 1, Math.floor(index))
       const right = Math.min(src.length - 1, left + 1)
       const value = src[left] + (src[right] - src[left]) * (index - left)
-      target[i] = Math.max(-1, Math.min(1, target[i] + value * volume))
+      target[i] += value * volume
     }
   }
+}
+
+// Limit the combined waveform, not each voice as it enters the mix. Keep
+// stereo balance and ramp down one 10 ms block ahead of an excessive peak.
+function limitPeaks(mix: AudioBuffer, gain: number) {
+  const left = mix.getChannelData(0), right = mix.getChannelData(1)
+  const block = rate / 100
+  function safeGain(start: number) {
+    let peak = .95
+    const end = Math.min(start + block, mix.length)
+    for (let i = start; i < end; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]))
+    return .95 / peak
+  }
+  let safe = safeGain(0)
+  for (let start = 0; start < mix.length; start += block) {
+    const next = safeGain(start + block)
+    const count = Math.min(block, mix.length - start)
+    gain = Math.min(gain, safe)
+    const end = Math.min(safe, next, gain + count / (rate * .2))
+    if (gain < 1 || end < 1) {
+      for (let i = 0; i < count; i++) {
+        const scale = gain + (end - gain) * i / count
+        left[start + i] *= scale
+        right[start + i] *= scale
+      }
+    }
+    gain = end
+    safe = next
+  }
+  return gain
 }
 
 export async function exportVideo(project: Project, progress: (ratio: number) => void, signal: AbortSignal): Promise<Blob> {
@@ -138,7 +168,7 @@ export async function exportVideo(project: Project, progress: (ratio: number) =>
   try {
     await document.fonts.ready
     await output.start()
-    let start = 0, frame = 0
+    let start = 0, frame = 0, gain = 1
     for (const [index, scene] of project.scenes.entries()) {
       for (const part of layerSpans(project, index)) {
         signal.throwIfAborted()
@@ -146,30 +176,38 @@ export async function exportVideo(project: Project, progress: (ratio: number) =>
         try {
           // Use absolute frame numbers to prevent per-scene rounding drift.
           const length = part.to - part.from, end = start + length
-          const {overlay, sound} = part
           const last = Math.ceil(end * fps - 1e-7)
           const times = Array.from({length:last - frame}, (_, i) => Math.max(0, (frame + i) / fps - start))
           const main = await readers.picture(scene.media, scene.offset + part.from, times)
           const side = await readers.picture(visibleSide(scene), scene.offset + part.from, times)
-          const picture = await readers.picture(overlay?.media, overlay ? sourceTime(overlay, start) : 0, times)
+          const pictures = []
+          for (const layer of part.overlays) {
+            const fail = (cause: unknown) => { throw new LayerReadError(layer, cause) }
+            const read = await readers.picture(layer.media, sourceTime(layer, start), times).catch(fail)
+            pictures.push({layer, read: () => read().catch(fail)})
+          }
           const mixers = [
             await readers.sound(scene.media, scene.offset + part.from, scene.volume, length),
             await readers.sound(scene.voice, scene.voiceOffset + part.from, scene.voiceVolume, Math.min(length, voiceDuration(scene) - part.from)),
           ]
-          for (const layer of [overlay, sound]) {
-            if (layer) mixers.push(await readers.sound(layer.media, sourceTime(layer, start), layer.volume, length))
+          for (const layer of [...part.overlays, ...part.sounds]) {
+            const fail = (cause: unknown) => { throw new LayerReadError(layer, cause) }
+            const mix = await readers.sound(layer.media, sourceTime(layer, start), layer.volume, length).catch(fail)
+            mixers.push((buffer, at) => mix(buffer, at).catch(fail))
           }
           const samples = Math.round(end * rate) - Math.round(start * rate)
           for (let i = 0; i < samples; i += rate) {
             signal.throwIfAborted()
             const mix = new AudioBuffer({ numberOfChannels: 2, sampleRate: rate, length: Math.min(rate, samples - i) })
             for (const mixSource of mixers) await mixSource(mix, i / rate)
+            gain = limitPeaks(mix, gain)
             await audio.add(mix)
             const until = Math.min(last, Math.ceil((start + i / rate + 1) * fps))
             while (frame < until) {
               signal.throwIfAborted()
-              drawFrame(ctx, project.scenes, index, part.from + Math.max(0, frame / fps - start), await main(), await side(),
-                false, overlay ? {layer: overlay, picture: await picture()} : undefined)
+              const overlays = []
+              for (const {layer, read} of pictures) overlays.push({layer, picture: await read()})
+              drawFrame(ctx, project.scenes, index, part.from + Math.max(0, frame / fps - start), await main(), await side(), false, overlays)
               await video.add(frame / fps, 1 / fps)
               frame++
               if (frame % 5 === 0) progress(Math.min(.97, frame / (fps * seconds) * .97))
