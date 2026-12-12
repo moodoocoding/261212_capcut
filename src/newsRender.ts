@@ -1,4 +1,4 @@
-import { newScene, type News, type Scene } from './types'
+import { newScene, type News, type NewsField, type Scene } from './types'
 
 export const studios = {
   blue: { name: '파란 뉴스룸', title: '오늘의 주요 뉴스', role: '학생 앵커', ink: '#103581', tag: '#007889', accent:'#ffda39' },
@@ -215,11 +215,16 @@ function text(c:C, value:string, color:string, size:number, x:number, y:number, 
   c.textBaseline='middle'
   c.fillText(value,x,y,maxWidth)
 }
-export function drawGraphics(c:C,n:News){
+export function drawGraphics(c:C,n:News,time=0,length=Infinity){
   c.save()
   const {ink,tag,accent}=studios[n.studio]
-  const title=n.title.trim(), role=n.role.trim(), logo=n.logo.trim(), place=n.place.trim()
-  const source=[n.source.trim(),n.date.trim()].filter(Boolean).join('  ·  ')
+  const visible=(field:NewsField)=>{
+    const {from,to}=n.times?.[field]??n
+    if(time<from || from===to || time>=to && time!==length) return ''
+    return time>to?'':n[field].trim()
+  }
+  const title=visible('title'), role=visible('role'), logo=visible('logo'), place=visible('place')
+  const source=[visible('source'),visible('date')].filter(Boolean).join('  ·  ')
   if(logo){
     path(c,ink,'M38 21H290L270 77H18Z')
     path(c,accent,'M38 21H50L30 77H18Z')
@@ -265,6 +270,6 @@ export function drawNews(ctx:C, scene:Scene, time:number, main:CanvasImageSource
   ctx.save()
   ctx.scale(ctx.canvas.width/1280,ctx.canvas.height/720)
   drawStage(ctx,n,main,side)
-  if(time>=n.from && (time<n.to || (time===n.to && n.to===scene.length && n.to>n.from))) drawGraphics(ctx,n)
+  drawGraphics(ctx,n,time,scene.length)
   ctx.restore()
 }

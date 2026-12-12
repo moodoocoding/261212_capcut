@@ -40,15 +40,23 @@ export async function prepareMask(source:HTMLVideoElement,signal:AbortSignal){
   canvas.width=source.videoWidth
   canvas.height=source.videoHeight
   const ctx=canvas.getContext('2d')!
+  let frameDone:()=>void
   detector.onResults(({image,segmentationMask})=>{
     ctx.globalCompositeOperation='copy'
     ctx.drawImage(segmentationMask,0,0)
     ctx.globalCompositeOperation='source-in'
     ctx.drawImage(image,0,0)
+    frameDone()
   })
   const frame=async()=>{
     signal.throwIfAborted()
-    await detector.send({image:source})
+    let timeout=0
+    const processed=new Promise<void>((resolve,reject)=>{
+      frameDone=resolve
+      timeout=window.setTimeout(reject,1800)
+    })
+    try{ await Promise.all([detector.send({image:source}),processed]) }
+    finally{clearTimeout(timeout)}
     return canvas
   }
   try{

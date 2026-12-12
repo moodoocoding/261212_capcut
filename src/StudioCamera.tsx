@@ -6,7 +6,7 @@ import type { News, Asset } from './types'
 
 type Props={
   news:News; practice?:Asset; close:()=>void; importFile:()=>void
-  accept:(asset:Asset, news:News)=>void; maxLength:number
+  accept:(asset:Asset, news:News)=>boolean|void; maxLength:number
 }
 type Phase='opening'|'ready'|'counting'|'recording'|'saving'|'review'|'failed'
 
@@ -26,7 +26,7 @@ export function StudioCamera(props:Props){
   },[])
   return <dialog ref={dialog} className="nw-camera" aria-label="스튜디오에서 찍기"
     onCancel={e=>{e.preventDefault();props.close()}}>
-    <header><h2>{props.practice && '연습용 · '}스튜디오에서 찍기</h2>
+    <header><h2>{props.practice?'연습용 · ':'시험 기능 · '}스튜디오에서 찍기</h2>
       <button aria-label="닫기" onClick={props.close}><X/></button></header>
     <Take {...props} key={tries} again={()=>retry(t=>t+1)}/>
   </dialog>
@@ -37,7 +37,7 @@ function Take({news, practice, maxLength, accept, close, again, importFile}:Prop
   const [message,setMessage]=useState('')
   const [count,setCount]=useState(3)
   const [elapsed,setElapsed]=useState(0)
-  const [view,adjust]=useState({height:news.height,scale:1,shift:0,masked:false})
+  const [view,adjust]=useState({height:news.height,scale:1,shift:0})
   const [recording,setRecording]=useState<Asset>()
   const [url,setUrl]=useState('')
   const canvas=useRef<HTMLCanvasElement>(null)
@@ -69,8 +69,6 @@ function Take({news, practice, maxLength, accept, close, again, importFile}:Prop
       try{
         camera.current=await openCamera(canvas.current!,news,signal,why=>{if(!signal.aborted) fail(why)},practice)
         if(signal.aborted) return
-        const masked=camera.current.segmented
-        adjust(v=>({...v,masked}))
         setPhase('ready')
       }catch(err){if(!signal.aborted) fail(reason(err))}
     },0)
@@ -141,20 +139,18 @@ function Take({news, practice, maxLength, accept, close, again, importFile}:Prop
     </div>}
     {phase==='opening' && <p role="status">카메라와 마이크를 준비하고 있어요.</p>}
     {ready && <>
-      <p>{practice?'예시 자료로 연습해요. 실제 촬영은 하지 않아요.':view.masked?'인물 분리 시험 중이에요. 얼굴이 잘 보이는지 확인해요.':
-        camera.current?.segmented?'촬영 장소가 사각 틀 안에 보여요.':'이 기기에서 인물 분리가 어려워요. 사각 틀에 촬영 장소가 함께 보여요.'}</p>
+      <p>{practice?'예시 자료로 연습해요. 실제 촬영은 하지 않아요.':'인물 분리 시험 중이에요. 교실이나 다른 사람이 보이면 녹화하지 말고 취소해요.'}</p>
       <div className="nw-controls">
         <label>내 크기<input type="range" min={.7} max={1.3} step={.02} value={view.scale} onChange={e=>adjust({...view,scale:e.target.valueAsNumber})}/></label>
         <label>좌우 위치<input type="range" min={-250} max={250} value={view.shift} onChange={e=>adjust({...view,shift:e.target.valueAsNumber})}/></label>
         {news.desk!=='none' && <label>책상 높이<input type="range" min={0} max={1} step={.02} value={view.height} onChange={e=>adjust({...view,height:e.target.valueAsNumber})}/></label>}
       </div>
-      {camera.current?.segmented && <label><input type="checkbox" checked={view.masked}
-        onChange={e=>adjust({...view,masked:e.target.checked})}/>배경에서 사람만 분리하기</label>}
       <p>3초 뒤 녹화해요. 배경과 책상은 다시 찍어야 바꿀 수 있어요.</p>
     </>}
     {phase==='recording' && <p role="status">● 녹화 중 · {Math.ceil(recordingLimit-elapsed)}초 남음</p>}
     {phase==='saving' && <p role="status">녹화한 영상을 확인하는 중이에요.</p>}
     {phase==='failed' && <p role="alert">{message}</p>}
+    {phase==='review' && message && <p role="alert">{message}</p>}
     {phase==='review' && <p>제목과 역할은 이 장면을 넣은 뒤에 보여요. 다시 찍으면 방금 찍은 영상은 사라져요.</p>}
     <footer>
       <button className="outline" onClick={close}>취소</button>
@@ -163,7 +159,9 @@ function Take({news, practice, maxLength, accept, close, again, importFile}:Prop
       {phase==='recording' && <button className="danger" disabled={elapsed<.6} onClick={finish}><Square size={16} fill="currentColor"/>끝내기</button>}
       {recording && <>
         <button className="outline" onClick={again}>다시 찍기</button>
-        <button className="primary" onClick={()=>accept(recording,{...news,height:view.height})}>이 장면 쓰기</button>
+        <button className="primary" onClick={()=>{
+          if(accept(recording,{...news,height:view.height})===false) setMessage('작품의 크기가 커서 넣을 수 없어요. 짧게 다시 찍어 봐요.')
+        }}>이 장면 쓰기</button>
       </>}
     </footer>
   </>

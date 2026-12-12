@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Captions, CloudSun, Images, MonitorPlay, School, Tv, Video } from 'lucide-react'
-import { maxDuration, newCaption, type Asset, type Controls, type News } from './types'
+import { trimScene } from './edit'
+import { maxDuration, newCaption, type NewsField, type Asset, type Controls, type News } from './types'
 import { readAsset, remainingSpace } from './store'
 import { newsScene, studios } from './newsRender'
 import './news.css'
@@ -35,6 +36,12 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
   currentScene.current=scene
   useEffect(()=>{active.current=true;return ()=>{active.current=false}},[])
   const [camera,setCamera]=useState(false)
+  const [item,setItem]=useState<NewsField|'all'>('all')
+  const range=item==='all'?n:n.times?.[item]??n
+  function interval(from:number,to:number){
+    if(item==='all') change({from,to,times:undefined})
+    else change({times:{...n.times,[item]:{from,to}}})
+  }
 
   function insert(asset:Asset, settings?:News) {
     if(asset.kind==='audio') throw Error('사진이나 영상을 골라요.')
@@ -45,12 +52,15 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
     const length=asset.kind==='video'?asset.duration:scene.length
     if(length>maxLength) throw Error('작품이 3분을 넘어요. 더 짧은 영상을 골라요.')
     if(length<.5) throw Error('0.5초 이상의 영상을 골라요.')
-    const next=settings??n
-    const to=next.to===scene.length ? length : Math.min(next.to,length)
-    update({...scene, media:asset, length, offset:0,
-      captions:scene.captions.filter(c=>c.from<length).map(c=>({...c,to:Math.min(c.to,length)})),
-      news:{...next, from:Math.min(next.from,to), to, capture:!!settings, fullscreen:!!settings}
+    const old=length<scene.length ? trimScene(scene,0,length) : scene
+    const next=old.news!
+    const adapt=({from,to}:{from:number;to:number})=>({
+      from,to:to===scene.length && from<to ? length:to
     })
+    const times=next.times && Object.fromEntries(Object.entries(next.times).map(([key,value])=>[key,adapt(value)]))
+    return update({...old,media:asset,length,offset:0,news:{
+      ...next,...adapt(next),times,height:settings?.height??next.height,capture:!!settings,fullscreen:!!settings
+    }})
   }
   async function load(source:File|Asset){
     setBusy(true)
@@ -83,14 +93,14 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
     if(time>=scene.length) return notify('재생 위치를 장면 끝보다 앞으로 옮겨요.')
     if(text.length>72) return notify('한 줄을 72자 안으로 나눠요.')
     const caption=newCaption(text,Math.min(time+3,scene.length),time)
-    update({...scene,captions:[...scene.captions,caption]})
+    if(update({...scene,captions:[...scene.captions,caption]})===false) return
     notify('이 문장을 자막으로 보냈어요. 자막 도구에서 시간을 바꿀 수 있어요.')
   }
   const canShoot=practice || (typeof navigator.mediaDevices?.getUserMedia==='function'
     && typeof MediaRecorder!=='undefined' && typeof HTMLCanvasElement.prototype.captureStream==='function')
   return <div className="nw-panel">
     {camera && <StudioCamera news={n} practice={practice?.camera} close={()=>setCamera(false)} maxLength={maxLength}
-      accept={(asset,settings)=>{insert(asset,settings); setCamera(false)}} importFile={()=>{setCamera(false); pick("main")}}/>}
+      accept={(asset,settings)=>{if(insert(asset,settings)===false) return false; setCamera(false)}} importFile={()=>{setCamera(false); pick("main")}}/>}
     {field('title')}
     {field('role')}
     {n.capture?<p>촬영한 배경과 책상은 다시 찍어야 바꿀 수 있어요. 제목과 역할은 여기서 고쳐요.</p>:<>
@@ -119,7 +129,7 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
     {busy && <p role="status">자료를 여는 중이에요.</p>}
     {error && <p role="alert">{error}</p>}
     {canShoot?<button className="tint" disabled={busy} data-help="news-camera"
-      onClick={()=>{pause();setCamera(true)}}><Camera/>스튜디오에서 찍기</button>:
+      onClick={()=>{pause();setCamera(true)}}><Camera/>스튜디오에서 찍기{!practice && <span className="nw-trial">시험 기능</span>}</button>:
       <p>이 기기에서는 촬영이 어려워요. ‘내 영상 넣기’로 사진이나 영상을 골라요.</p>}
     <p>사진도 넣을 수 있어요. 새 영상의 길이에 맞춰 장면과 자막이 잘려요. 옆 자료의 소리는 꺼져요.</p>
     {n.side && !n.capture && <div className="nw-row">
@@ -142,12 +152,18 @@ function NewsControls({scene, update, time, pause, notify, help, practice, maxLe
     </details>
     <details>
       <summary>뉴스 글자 표시 시간</summary>
-      <p>제목, 역할, 로고, 장소와 출처를 함께 보여 줘요.</p>
-      <label>시작 {n.from.toFixed(1)}초<input type="range" min={0} max={scene.length} step={0.1} value={n.from}
-        onChange={e=>change({from:Math.min(e.target.valueAsNumber,n.to)})}/></label>
-      <label>끝 {n.to.toFixed(1)}초<input type="range" min={0} max={scene.length} step={0.1} value={n.to}
-        onChange={e=>change({to:Math.max(e.target.valueAsNumber,n.from)})}/></label>
-      <button className="tint" onClick={()=>change({from:0,to:scene.length})}>장면 내내 보이기</button>
+      <label>시간을 정할 글자
+        <select value={item} onChange={e=>setItem(e.target.value as NewsField|'all')}>
+          <option value="all">전체 글자</option>
+          {Object.entries(fields).map(([key,[name]])=><option key={key} value={key}>{name}</option>)}
+        </select>
+      </label>
+      {item==='all' && <p>전체 시간을 바꾸면 글자마다 정한 시간도 함께 바뀌어요.</p>}
+      <label>시작 {range.from.toFixed(1)}초<input type="range" min={0} max={scene.length} step={0.1} value={range.from}
+        onChange={e=>interval(Math.min(e.target.valueAsNumber,range.to),range.to)}/></label>
+      <label>끝 {range.to.toFixed(1)}초<input type="range" min={0} max={scene.length} step={0.1} value={range.to}
+        onChange={e=>interval(range.from,Math.max(e.target.valueAsNumber,range.from))}/></label>
+      <button className="tint" onClick={()=>interval(0,scene.length)}>장면 내내 보이기</button>
     </details>
     <details>
       <summary data-help="news-notes">취재 수첩</summary>

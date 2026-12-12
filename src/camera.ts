@@ -2,9 +2,9 @@ import { type Asset, type News } from './types'
 import { drawStage } from './newsRender'
 import { readAsset } from './store'
 
-export type Framing = {scale:number; shift:number; height:number; masked:boolean}
+export type Framing = {scale:number; shift:number; height:number}
 export type Camera = {
-  segmented:boolean; frame:(view:Framing)=>void
+  frame:(view:Framing)=>void
   start:()=>void; finish:()=>Promise<Asset>
 }
 
@@ -56,37 +56,39 @@ async function segmenter(video:HTMLVideoElement, signal:AbortSignal){
     ])
   }catch{
     controller.abort()
-    return null
+    throw Error('인물 분리가 안 되거나 너무 느려서 촬영을 멈췄어요. 허락받은 영상을 골라요.')
   }finally{clearTimeout(timeout)}
 }
 
 export async function openCamera(canvas:HTMLCanvasElement, news:News, signal:AbortSignal,
   fail:(msg:string)=>void, practice?:Asset):Promise<Camera>{
   const live=practice?null:await liveCamera(signal,fail)
-  const video=practice?await picture(practice,signal):live!.video
+  const sample=practice?await picture(practice,signal):null
   const mask=live?await segmenter(live.video,signal):null
   signal.throwIfAborted()
   const side=news.side?await picture(news.side,signal):null
   signal.throwIfAborted()
   const ctx=canvas.getContext('2d',{alpha:false})!
-  let view:Framing={scale:1,shift:0,height:news.height,masked:!!mask}
+  let view:Framing={scale:1,shift:0,height:news.height}
   let tick=0
   let finished=false
   async function render(){
     try{
-      const masked=!!mask && view.masked
-      const image=mask && masked ? await mask() : video
+      // Never hand an unmasked live frame to the preview or recording canvas.
+      const image=mask ? await mask() : sample!
+
       if(signal.aborted || finished) return
-      drawStage(ctx,{...news,height:view.height},null,side,{...view,image,masked})
+      drawStage(ctx,{...news,height:view.height},null,side,{...view,image,masked:!!mask})
       tick=requestAnimationFrame(render)
     }catch{
-      if(!signal.aborted && !finished) fail('카메라 화면을 만들지 못했어요. 내 영상을 넣어 봐요.')
+      if(!signal.aborted && !finished) fail('인물 분리가 멈춰서 녹화하지 않았어요. 내 영상을 넣어 봐요.')
     }
   }
   const frame=(next:Framing)=>{view=next}
   onExit(signal,()=>cancelAnimationFrame(tick))
-  void render()
-  if(practice) return {frame,segmented:false,start(){},finish:async()=>practice}
+  await render()
+  signal.throwIfAborted()
+  if(practice) return {frame,start(){},finish:async()=>practice}
   const output=canvas.captureStream(24)
   onExit(signal,()=>stopTracks(output))
   output.addTrack(live!.stream.getAudioTracks()[0])
@@ -101,7 +103,7 @@ export async function openCamera(canvas:HTMLCanvasElement, news:News, signal:Abo
     chunks.length=0
   })
   return {
-    frame,segmented:!!mask,
+    frame,
     start(){
       if(side instanceof HTMLVideoElement){side.currentTime=0;void side.play().catch(()=>{})}
       recorder.start()
