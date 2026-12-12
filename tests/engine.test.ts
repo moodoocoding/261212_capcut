@@ -54,4 +54,9 @@ describe.skipIf(!existsSync(executablePath))('브라우저 재생 및 영상 저
     const result = await page.evaluate("import('/tests/engine.browser.ts').then(m => m.scrub())")
     expect(result).toEqual([true, true])
   }, 30000)
+
+  it('처음 불러온 영상을 재생하거나 이동하기 전에도 첫 장면이 보인다', async () => {
+    const result = await page.evaluate("import('/tests/engine.browser.ts').then(m => m.scrub(true))")
+    expect(result).toEqual([true])
+  }, 30000)
 })
