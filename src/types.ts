@@ -26,6 +26,7 @@ export type Scene = {
 // Layer start is absolute on the project clock. Offset is in the source file.
 export type Layer = {
   id:string; media:Asset; start:number; offset:number; length:number; volume:number
+  lane?:1|2; follow?:boolean; name?:string; sticker?:boolean; credit?:string
   size:number; position:'tl'|'tr'|'bl'|'br'|'center'
 }
 export type Project = {

@@ -5,6 +5,22 @@ export const sceneStart=(p:Project,i:number)=>p.scenes.slice(0,i).reduce((a,s)=>
 export const sourceTime=(l:Layer,at:number)=>Math.max(0,l.offset+at-l.start)
 export const layerEnd=(l:Layer)=>l.start+l.length
 
+const lanes=[1,2] as const
+const laneOf=(l:Layer)=>l.lane??1
+const overlaps=(a:Layer,b:Layer)=>a.start<layerEnd(b)-1e-6 && b.start<layerEnd(a)-1e-6
+
+type LayerOptions=Partial<Pick<Layer,'lane'|'follow'|'name'|'sticker'|'volume'|'credit'>>
+
+// Only the end of the project can shorten a new clip, never a neighbour.
+export function placeLayer(p:Project,media:Asset,start:number,options:LayerOptions={}):Layer {
+  const layer=makeLayer({...p,layers:[]},media,start)
+  for (const lane of options.lane?[options.lane]:lanes) {
+    const track=(p.layers??[]).filter(l=>isAudio(l)===isAudio(layer) && laneOf(l)===lane)
+    if (track.length<limit && !track.some(l=>overlaps(l,layer))) return {...layer,...options,lane}
+  }
+  throw Error('자료가 들어갈 자리가 없어요. 빨간 막대를 빈 곳으로 옮겨요.')
+}
+
 export function validateLayers(p:Project) {
   for (const audio of [true,false]) {
     const track=(p.layers??[]).filter(l=>isAudio(l)===audio).sort((a,b)=>a.start-b.start)
