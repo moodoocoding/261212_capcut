@@ -37,6 +37,12 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   const scene=scenes[index]
   const [tab,setTab]=useState<Tab>(active.example && !scene.news?'captions':startTab(scene))
   const current=tab==='news' && !scene.news?'cut':tab
+  // Scrubbing changes the common add button. The Tools action keeps the
+  // last scene the student explicitly selected, even after a reorder.
+  const [pinned,setPinned]=useState<string>()
+  const after=scenes.findIndex(s=>s.id===pinned)
+  const target=after<0?index:after
+  const insertAt=useRef(index)
   const [failures,setFailures]=useState(active.failures)
   const [mode,setMode]=useState<Mode|undefined>(active.failures?.length?'add':undefined)
   const [confirmation,confirm]=useState<Confirmation>()
@@ -124,10 +130,11 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     if (error) return notify(error)
     const length=seconds(to-from)
     const impact=cutImpact(source,from,to)
-    const notice=shorteningNotice(p,total-source.length+to-from)
+    const trimmed=trimScene(source,from,to)
+    const notice=shorteningNotice(p,scenes.map((s,j)=>j===i?trimmed:s))
     const accept=()=>{
       if (!change(()=>{
-        work.update(trimScene(source,from,to))
+        work.update(trimmed)
         work.go(i)
       })) return
       setCut(undefined)
@@ -178,7 +185,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
       returnToCut()
       return false
     }
-    const detail=next.length<scene.length && shorteningNotice(p,total-scene.length+next.length)
+    const detail=next.length!==scene.length && shorteningNotice(p,scenes.map((s,i)=>i===index?next:s))
     const accept=()=>{
       if (!change(()=>work.update(next))) return false
       onCommit?.()
@@ -186,7 +193,28 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     }
     if (!detail) return accept()
     pause()
-    confirm({title:'장면을 줄일까요?',detail,label:'줄이기',accept})
+    confirm({title:next.length<scene.length?'장면을 줄일까요?':'장면을 늘릴까요?',detail,
+      label:next.length<scene.length?'줄이기':'늘리기',accept})
+  }
+  function arrange(next:Project,title:string,label:string,onCommit?:()=>void) {
+    const detail=shorteningNotice(p,next.scenes)
+    const accept=()=>{
+      if(!edit(next)) return false
+      setPinned(next.scenes[next.index].id)
+      onCommit?.()
+      return true
+    }
+    if(!detail) return accept()
+    pause()
+    close()
+    confirm({title,detail,label,accept})
+    return true
+  }
+  function append(items:Scene[],after:number) {
+    const next=[...scenes]
+    next.splice(after+1,0,...items)
+    return arrange({...p,scenes:next,index:after+1,time:0},(after+1)+'번 뒤에 장면을 추가할까요?',
+      '장면 추가',()=>setTab(startTab(items[0])))
   }
   const pick:Pick=(items,errors)=>{
     const first=items[0]
@@ -200,23 +228,20 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
       const news=old.news && {...old.news,capture:false,to:old.news.to===old.length?length:old.news.to}
       update({...old,news,offset:0,length,media:first.media,label:'',credit:''})
       close()
-    } else {
-      const next=[...scenes]
-      next.splice(index+1,0,...items)
-      if (edit({...p,scenes:next,index:index+1,time:0})) setTab(startTab(first))
-    }
+    } else append(items,insertAt.current)
     if (errors?.length) {setFailures(errors);setMode('add')}
   }
   function split() {
     try {
       const next=[...scenes]
       next.splice(index,1,...splitScene(scene,time))
-      if (edit({...p,scenes:next,index:index+1,time:0})) notify('두 장면으로 나눴어요. 뒤 장면을 선택했어요.')
+      arrange({...p,scenes:next,index:index+1,time:0},(index+1)+'번 장면을 나눌까요?',
+        '나누기',()=>notify('두 장면으로 나눴어요. 뒤 장면을 선택했어요.'))
     } catch(err) {notify(message(err))}
   }
   function remove() {
     if (draft) return returnToCut()
-    const detail=shorteningNotice(p,total-scene.length)
+    const detail=shorteningNotice(p,scenes.filter((_,i)=>i!==index))
     const accept=()=>{
       if (change(()=>work.remove())) notify((index+1)+'번 장면을 뺐어요. 되돌리기를 누르면 다시 넣을 수 있어요.')
     }
@@ -224,8 +249,17 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     pause()
     confirm({title:(index+1)+'번 장면을 뺄까요?',detail,label:'함께 빼기',accept})
   }
-  function add() {
+  function chooseScene(i:number) {
+    setPinned(scenes[i].id)
+    go(i)
+  }
+  function move(from:number,to:number) {
+    arrange(work.moved(from,to),(from+1)+'번 장면을 '+(to+1)+'번으로 옮길까요?','옮기기')
+  }
+  function add() { addAfter(target) }
+  function addAfter(after:number) {
     if (scenes.length>=limit) return notify('한 작품에 20장면까지 넣을 수 있어요. 다른 장면을 먼저 빼요.')
+    insertAt.current=after
     show('add')
   }
   useEffect(()=>{
@@ -287,19 +321,19 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
         <div ref={panel} className="vr-panel-scroll" inert={readOnly}>
           {current==='news'?<NewsPanel key={scene.id} {...controls}/>:
             <Tools {...controls} tab={current} captionTarget={captionTarget} split={split} add={add} replace={()=>draft?returnToCut():show('replace')} remove={remove}
-              draft={draft} applyCut={()=>applyCut()} setDraft={range=>{
+              draft={draft} addAfter={target+1} applyCut={()=>applyCut()} setDraft={range=>{
                 if (cut && !draft) {if (range) returnToCut(); return}
                 setCut(range && {...range,sceneId:scene.id})
               }}
               preview={(from,to)=>play({from,to})} only={scenes.length===1}
-              addTitle={()=>pick([{...newScene(),label:'제목을 써 보세요'}])}
+              addTitle={()=>append([{...newScene(),label:'제목을 써 보세요'}],target)}
               addNews={()=>scene.news?setTab('news'):show('decorate')}/>}
         </div>
       </aside>
       {!wide && <Timeline project={p} head={head} playing={playing} pause={pause} notify={notify}
         seek={at=>{const pos=locate(p,at);go(pos.index,pos.time)}}
-        apply={(layers,at)=>change(()=>work.edit({...p,layers,...locate(p,at)}))} select={go} readOnly={readOnly} move={(a,b)=>change(()=>work.move(a,b))}
-        add={add} remove={remove} transition={i=>{setBoundary(i);show('transition')}} help={help}/>}
+        apply={(layers,at)=>change(()=>work.edit({...p,layers,...locate(p,at)}))} select={chooseScene} readOnly={readOnly} move={move}
+        add={()=>addAfter(index)} addScene={s=>append([s],index)} remove={remove} transition={i=>{setBoundary(i);show('transition')}} help={help}/>}
     </main>
     {mode==='transition' && <Transition project={p} index={boundary} close={close} help={help} notify={notify} readOnly={readOnly}
       apply={fade=>edit({...p,scenes:scenes.map((s,i)=>i===boundary?{...s,fade}:s)})}/>}
