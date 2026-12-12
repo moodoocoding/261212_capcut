@@ -73,6 +73,13 @@ try {
   await item('remove').tap()
   await expect(clip(2)).toHaveAccessibleName(/6초부터/)
   console.log('재생 위치와 장면 선택이 달라도 표시된 장면 뒤에 이어 붙여요.')
+  await item('captions').tap()
+  await item('caption-add').tap()
+  for(const [width,height] of [[1024,640],[1280,800]]){
+    await page.setViewportSize({width,height})
+    await expect(button('이 자막만 재생')).toBeInViewport({ratio:1})
+    await expect(button('기본 자료함')).toBeInViewport({ratio:1})
+  }
   expect(errors).toEqual([])
   console.log('작은 화면에서도 새 줄을 열면 장면·시간 눈금과 추가한 줄이 함께 보여요.')
 } finally {

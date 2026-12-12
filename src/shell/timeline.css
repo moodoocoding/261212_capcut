@@ -8,11 +8,11 @@
 .vr-strip .vr-reorder{order:-1}
 .vr-strip .vr-strip-top>div:first-child{order:-2}
 .vr-strip .vr-jump{color:var(--blue)}
-.vr-track-scroll{overflow:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.vr-track-scroll{overflow:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-padding-left:var(--labels)}
 .vr-grid{display:grid;grid-template-rows:var(--tick) var(--lane) var(--main);grid-auto-rows:var(--lane);row-gap:var(--space);
   position:relative;isolation:isolate;user-select:none;-webkit-user-select:none;width:max-content}
 .vr-grid>.vr-label{position:sticky;left:0;z-index:5;padding-right:8px;background:white;display:flex;align-items:stretch}
-.vr-grid>.vr-now{color:#c32242;align-items:center;justify-content:center;font-size:16px}
+.vr-grid>.vr-now{clip-path:inset(0 7px 0 0);color:#c32242;align-items:center;justify-content:center;font-size:16px}
 .vr-grid>.vr-label:not(.vr-caption-label) button{min-height:48px;font-size:15px;gap:4px;line-height:1.2}
 .vr-label:not(.vr-caption-label) button:first-child{flex:1;border-radius:10px 0 0 10px}
 .vr-label:not(.vr-caption-label) button+button{border-radius:0 10px 10px 0;position:relative}
@@ -52,7 +52,7 @@
 @container(max-width:108px){.vr-frame em,.vr-frame span{display:none}.vr-frame b{min-width:0;padding:0 3px}}
 .vr-transition{color:#234bc8;background:#e9efff}
 .vr-transition[aria-pressed=true]{background:#2248cc;color:white}
-.vr-lane{min-width:0;position:relative;border-radius:9px;display:flex;align-items:center;overflow:hidden}
+.vr-lane{min-width:0;position:relative;border-radius:9px;display:flex;align-items:center;overflow:clip}
 .vr-lane>span{padding-left:15px;font-size:14px;color:#566780;position:sticky;left:0}
 .vr-pip{background:#f7f5fd}
 .vr-music{background:#f0f8f7}
@@ -64,6 +64,11 @@
 .vr-music button{color:#05574b;background:#bceee4;box-shadow:inset 0 0 0 1px #59bdab}
 .vr-music button svg{margin-left:7px}
 .vr-lane button{container-type:inline-size}
+.vr-pip button:not(:has(img)){justify-content:center}
+@container (54px < width <= 90px){
+  .vr-music button svg{display:none}
+  .vr-music button span{margin-inline:auto}
+}
 @container (max-width:90px){.vr-pip button img{width:29px}.vr-lane button span{font-size:13px}}
 @container (max-width:54px){.vr-lane button span{display:none}}
 .vr-edit~.vr-toast{bottom:auto;top:8px}
@@ -121,3 +126,5 @@
 .vr-layer-option+small{color:var(--muted);font-size:14px}
 .vr-layer-edit details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;color:var(--blue)}
 .vr-track-choice .tint{flex:1;min-height:58px}
+.vr-label .vr-caption-actions{width:100%}
+.vr-caption-lane>span,.vr-lane>span{left:var(--labels)}

@@ -8,7 +8,7 @@
 .vr-guide-button{padding:0 15px;position:relative;margin-left:8px}
 .vr-guide-button::before{content:'';height:25px;width:1px;background:var(--line);position:absolute;left:-6px}
 .vr-alert{color:#a01829;background:#fff2e8;padding:6px 3%;justify-content:center;flex-wrap:wrap}
-.vr-edit{display:grid;width:min(95%,1360px,max(980px,150vh));margin:clamp(10px,1.7vh,20px) auto;grid-template-columns:minmax(0,1.83fr) minmax(355px,1fr);gap:clamp(10px,1.7vh,20px)}
+.vr-edit{display:grid;width:min(96%,1360px,max(980px,154vh));margin:clamp(10px,1.3vh,20px) auto;grid-template-columns:minmax(0,1.83fr) minmax(355px,1fr);gap:clamp(10px,1.7vh,20px)}
 .vr-monitor,.vr-panel,.vr-strip{background:white;border:1px solid #dfe6f2;border-radius:21px;overflow:hidden;min-width:0}
 .screen{width:100%;aspect-ratio:16/9;background:#101b2f;overflow:hidden;display:grid;place-items:center}
 .vr-transport{padding:5px 13px;gap:11px;min-height:58px}
@@ -94,4 +94,19 @@
   .vr-strip-top>div:first-child button{display:inline-flex}
 }
 @media(max-width:390px){.vr-strip-top>div:first-child button{display:none}.vr-local-play{padding:0 2px}}
-@media(min-width:851px) and (orientation:landscape){.vr-panel{contain:size}}
+@media(min-width:851px) and (orientation:landscape){
+  .vr-panel{container:tool-panel / size}
+}
+/* With extra rows open, keep the caption text, clock and preview visible together. */
+@container tool-panel (max-height:312px){
+  .vr-tabs{padding-bottom:4px;margin-bottom:5px}
+  .vr-tabs button{min-height:48px}
+  .ed-caption-main{gap:5px}
+  .ed-caption-main .ed-field{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .ed-caption-main .ed-field textarea{order:-1;height:48px}
+  .ed-caption-main .ed-heading{display:grid;gap:0;font-size:0;text-align:center}
+  .ed-caption-main .ed-heading b{padding:2px 6px}
+  .ed-caption-times>div{position:relative}
+  .ed-caption-times>div>span{position:absolute;top:3px;width:100%;text-align:center;font-size:13px;pointer-events:none}
+  .ed-caption-times strong{padding-top:15px}
+}
