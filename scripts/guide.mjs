@@ -210,7 +210,7 @@ async function capture(portrait){
   await shot('bell',5,'library-insert')
   await put()
   await position(10.5)
-  await shot('bell',6,item('audio-clip',1))
+  await shot('bell',6,page.getByRole('button',{name:/시작 종 10.5초.*편집/}))
 
   await race()
   await library('sticker','badge')
@@ -225,7 +225,7 @@ async function capture(portrait){
   await page.locator('[data-help=library-insert]:enabled').waitFor()
   await shot('stickers',3,'library-star')
   await put()
-  await shot('stickers',4,item('overlay-clip',1))
+  await shot('stickers',4,page.getByRole('button',{name:/최고예요!.*편집/}))
 
   await race()
   await shot('photos',1,'library')

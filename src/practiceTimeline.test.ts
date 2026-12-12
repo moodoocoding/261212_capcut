@@ -60,3 +60,16 @@ it('사진을 겹쳐 본 다음 되돌리고, 같은 사진을 뒤에 붙여 20�
   photo.credit='이어달리기'
   expect(timelineTask('photos',project,{overlaid:true}).success).toBe(false)
 })
+
+it('기본 타임라인은 사진 크기와 효과음 시작이 모두 바뀌어야 성공한다',()=>{
+  const p=newProject('연습',[newScene(),newScene()])
+  const image={id:'img',kind:'image' as const,duration:4,thumb:'',blob:new Blob()}
+  const picture={media:image,start:2,length:4,id:'picture',volume:0,size:.3,position:'tl' as const,offset:0}
+  const chime={...picture,id:'sound',media:{...image,id:'sound',kind:'audio' as const},volume:.3}
+  const progress={sought:true,originals:[picture,chime]}
+  const task=()=>timelineTask('timeline',p,progress)
+  p.layers=[{...picture,size:.4},chime]
+  expect(task().success).toBe(false)
+  p.layers=[{...picture,size:.4},{...chime,start:0}]
+  expect(task().success).toBe(true)
+})

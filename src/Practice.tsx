@@ -3,24 +3,16 @@ import {ArrowLeft, Image as ImageIcon, Lightbulb, Pause, Play, RotateCcw} from '
 import {NewsPanel} from './NewsPanel'
 import {newsScene} from './newsRender'
 import {splitScene,trimScene,type CutRange} from './edit'
-import {newCaption,newProject, newScene, uid, type Asset, type Scene, type Project, type Layer} from './types'
-import {Timeline} from './shell/Timeline'
+import {newCaption,newProject, newScene, uid, type Asset, type Scene, type Project} from './types'
+import {sample} from './practiceProject'
 import {TimelinePractice} from './TimelinePractice'
 import type {TrackLesson} from './practiceTimeline'
-import {readAsset} from './media'
 import {Player} from './Player'
 import {Tools} from './Tools'
 import {lessons, type LessonId} from './guideLessons'
 
 type Props={id:LessonId;active:boolean;close:()=>void;retry:()=>void;review:(step:number)=>void}
 
-async function sample(path:string):Promise<Asset> {
-  const result=await fetch('/examples/'+path)
-  if(!result.ok) throw Error()
-  const video=path.endsWith('.mp4')
-  return {id:uid(), kind:video?'video':'image', duration:video?8:4,
-    thumb:'/examples/'+(video?'relay.webp':path), blob:await result.blob()}
-}
 async function createSamples() {
   const [video,photo,school]=await Promise.all([sample('practice.mp4'),sample('relay.webp'),sample('school.webp')])
   return {video,photo,school}
@@ -29,7 +21,7 @@ type Samples=Awaited<ReturnType<typeof createSamples>>
 
 export function Practice(props:Props) {
   const {id}=props
-  if(id==='timing'||id==='bell'||id==='stickers'||id==='photos')
+  if(id==='timeline'||id==='timing'||id==='bell'||id==='stickers'||id==='photos')
     return <TimelinePractice {...props} id={id}/>
   return <ScenePractice {...props} id={id}/>
 }
@@ -77,12 +69,10 @@ function Exercise({id,active,data,close,retry,review}:SceneProps & {data:Samples
   const [hint,help]=useState(false)
   const [stage,advance]=useState(0)
   const [draft,setDraft]=useState<CutRange>()
-  const [originals,setOriginals]=useState<Layer[]>([])
   const [copies,setCopies]=useState(['학교 뉴스','운동장 소식 사본'])
   const [saved,save]=useState<Project>()
   const [fade,chooseFade]=useState(false)
   const [name,rename]=useState('')
-  const head=useRef<((at:number)=>void)|null>(null)
   const area=useRef<HTMLDivElement>(null)
   const stop=useRef<number|undefined>(undefined)
   useEffect(()=>{if(!active) play(false)},[active])
@@ -194,27 +184,6 @@ function Exercise({id,active,data,close,retry,review}:SceneProps & {data:Samples
             change({...p,index:0,time:3,scenes:[{...first,fade},p.scenes[1]]})
             if(!fade) notify('바로 잇기는 한 번에 바뀌어요. 천천히 바꾸기를 골라 봐요.')
           })}</>,'',first.fade)
-      case 'timeline': {
-        const pictures=p.layers?.filter(l=>l.media.kind!=='audio')??[]
-        const music=p.layers?.filter(l=>l.media.kind==='audio')??[]
-        const adjusted=pictures.some(l=>originals.some(o=>o.id===l.id && (o.size!==l.size || o.position!==l.position)))
-        const moved=music.some(l=>originals.some(o=>o.id===l.id && o.start!==l.start))
-        const step=!stage?0:!pictures.length?1:!adjusted?2:3
-        const goal=['시간 눈금을 눌러 빨간 막대를 옮겨요.','‘화면 겹치기’로 예제 사진을 올려요.',
-          '보라색 막대를 눌러 사진의 위치나 크기를 바꾸고 적용해요.',
-          music.length?'초록색 막대를 끌거나 눌러 시작 시간을 바꿔요.':'‘소리 넣기’로 효과음을 넣어요.'][step]
-        const explain=()=>notify('이번에는 화면 겹치기와 소리 넣기를 해 봐요.')
-        return task(step,goal,
-          <Timeline project={p} playing={playing} head={head} pause={()=>play(false)} notify={notify}
-            practice={async audio=>audio?readAsset(await (await fetch('/examples/chime.wav')).blob()):data.school}
-            select={()=>seek(0)} readOnly={false} move={explain} transition={explain} add={explain} remove={explain}
-            help={()=>review(step)} seek={at=>{if(at!==p.time) advance(1);seek(at)}} apply={(layers,time)=>{
-              setOriginals(layers.map(l=>originals.find(o=>o.id===l.id)??l))
-              change({...p,layers,time})
-              return true
-            }}/>,
-          ['ruler','add-overlay','overlay-clip',music.length?'audio-clip':'add-audio'][step],step===3 && moved)
-      }
       case 'sound':
         return task(scene.voice?5:1,'예제 녹음을 넣고 촬영 소리를 절반 이하로 낮춰요.',
           tools('sound'),'voice',!!scene.voice&&scene.volume<=.5&&scene.voiceVolume>0)
@@ -321,7 +290,7 @@ function Exercise({id,active,data,close,retry,review}:SceneProps & {data:Samples
   const full=id==='play'&&stage===1
   return <div className={'vg-layout vg-exercise'+(full?' vg-full':'')} ref={area}>
     <div>
-      <div className="vg-screen"><Player key={run} project={p} playing={playing&&active} onFrame={t=>head.current?.(t)} onTime={(index,time)=>{
+      <div className="vg-screen"><Player key={run} project={p} playing={playing&&active} onTime={(index,time)=>{
         set(prev=>({...prev,index,time}))
         if(stop.current!==undefined && time>=stop.current) play(false)
       }} onEnd={()=>play(false)} notify={notify}/></div>

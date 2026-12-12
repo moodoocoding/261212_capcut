@@ -5,6 +5,7 @@ import {locate,sceneStart} from './layers'
 import {lessons} from './guideLessons'
 import {practiceProject} from './practiceProject'
 import {schoolOverlay,timelineTask,type Progress,type TrackLesson} from './practiceTimeline'
+import {readAsset} from './media'
 import {Player} from './Player'
 import {Tools} from './Tools'
 import {Timeline} from './shell/Timeline'
@@ -71,9 +72,12 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
       session.edit(next)
       const changed=session.project
       show(changed)
+      if(id==='timeline') record(prev=>({...prev,originals:changed.layers?.map(l=>prev.originals?.find(o=>o.id===l.id)??l)}))
       if(id==='photos' && schoolOverlay(changed)) record({overlaid:true})
-      if(id==='bell' && changed.scenes.length===3) {
-        const bell=changed.layers?.find(l=>l.name==='시작 종'&&l.start===6.5&&l.follow&&l.volume)
+      // Check the snapshot just before insertion, including any undo. A bell
+      // added after the photo at 10.5 is not evidence of following a scene.
+      if(id==='bell' && p.scenes.length===3 && changed.scenes.length===4) {
+        const bell=p.layers?.find(l=>l.name==='시작 종'&&l.start===6.5&&l.follow&&l.volume)
         record({bellId:bell?.id})
       }
       return true
@@ -97,14 +101,14 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
     element?.focus({preventScroll:true})
     element?.scrollIntoView({block:'nearest',inline:'nearest'})
   }
-  const pause=()=>play(false)
+  const pause=()=>{if(playing) seek(at)}
   const other=()=>notify('이번에는 위의 목표를 따라 해 봐요. 다른 편집은 목록에서 연습할 수 있어요.')
   const timing=id==='timing'
   const select=(selected:string)=>record({selected})
   const scene=scenes[index]
   return <div className={'vg-track-practice'+(timing?' vg-timing':'')} ref={area}>
     <div className="vg-screen"><Player key={run} project={p} playing={playing&&active}
-      notify={notify} onEnd={pause} onFrame={t=>head.current?.(t)}
+      notify={notify} onEnd={()=>play(false)} onFrame={t=>head.current?.(t)}
       onTime={(i,t)=>{
         if(sceneStart(p,i)+t>=until.current) return seek(until.current)
         session.go(i,t)
@@ -146,10 +150,13 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
       <button className="outline" data-help="practice-undo" onClick={undo} disabled={!session.canUndo}><Undo2 size={18}/>되돌리기</button>
     </div>
     <Timeline project={p} playing={playing} pause={pause} head={head} readOnly={false} help={help}
-      seek={seek} select={go} move={other} transition={other} remove={other} notify={notify}
-      practice={sound=>libraryAsset(sound?'bell':'school')}
+      seek={time=>{
+        if(id==='timeline' && time!==at) record(prev=>({...prev,sought:true}))
+        seek(time)
+      }} select={go} move={other} transition={other} remove={other} notify={notify}
+      practice={async sound=>sound?readAsset(await (await fetch('/examples/chime.wav')).blob()):libraryAsset('school')}
       apply={(layers,time)=>edit({...p,layers,...locate(p,time)})}
-      add={async()=>insert({...newScene(await libraryAsset('school')),credit:'학교 전경'})}
+      add={()=>libraryAsset('school').then(asset=>insert({...newScene(asset),credit:'학교 전경'}),e=>notify(message(e)))}
       addScene={insert}
       captions={timing?{
         selected:progress.selected,add:other,

@@ -1,8 +1,8 @@
-import {duration,type Project} from './types'
+import {duration,type Project,type Layer} from './types'
 import {sceneStart} from './layers'
 
-export type TrackLesson='timing'|'bell'|'stickers'|'photos'
-export type Progress = {selected?:string;bellId?:string;overlaid?:boolean}
+export type TrackLesson='timeline'|'timing'|'bell'|'stickers'|'photos'
+export type Progress = {selected?:string;bellId?:string;overlaid?:boolean;sought?:boolean;originals?:Layer[]}
 export const schoolOverlay=(p:Project)=>duration(p)===16&&p.layers?.some(l=>l.name==='학교 전경'&&l.start>=4&&l.start<12)
 
 const task=(step:number,goal:string,target:string,success=false)=>({step,goal,target,success})
@@ -16,11 +16,23 @@ export function timelineTask(id:TrackLesson,p:Project,progress:Progress) {
       return task(3,'5초에 나타나고 8초에 사라져요.','caption-preview',true)
     if(progress.selected!==caption.id) return task(0,'노란 줄에서 ‘달려라, 우리 반!’을 눌러요.','caption-clip')
     if(start+caption.from!==5) return task(1,'시작도 바뀌었어요. 시작을 5초로 맞춰요.','caption-from')
-    return start+caption.to===9 ? task(1,'오른쪽 끝을 8초로 당겨요. 아래의 끝 − 버튼을 열 번 눌러도 돼요.','caption-to')
+    return start+caption.to===9 ? task(1,'오른쪽 끝을 8초로 당겨요. 끝 − 버튼을 열 번 눌러도 돼요.','caption-to')
       :task(2,'끝을 8초에 맞춰요. − 또는 +로 0.1초씩 바꿔요.','caption-times')
   }
   const layers=p.layers??[]
   const at=sceneStart(p,p.index)+p.time
+  if(id==='timeline'){
+    const pictures=layers.filter(l=>l.media.kind!=='audio')
+    const music=layers.filter(l=>l.media.kind==='audio')
+    const originals=progress.originals??[]
+    const adjusted=pictures.some(l=>originals.some(o=>o.id===l.id && (o.size!==l.size || o.position!==l.position)))
+    const moved=music.some(l=>originals.some(o=>o.id===l.id && o.start!==l.start))
+    if(!progress.sought) return task(0,'시간 눈금을 눌러 빨간 막대를 옮겨요.','ruler')
+    if(!pictures.length) return task(1,'‘화면 겹치기’로 예제 사진을 올려요.','add-overlay')
+    if(!adjusted) return task(2,'보라색 막대를 눌러 사진의 위치나 크기를 바꾸고 적용해요.','overlay-clip')
+    if(!music.length) return task(3,'‘소리 넣기’로 효과음을 넣어요.','add-audio')
+    return task(3,moved?'사진과 소리의 자리를 바꿨어요.':'초록색 막대를 끌거나 눌러 시작 시간을 바꿔요.','audio-clip',moved)
+  }
   if(id==='bell'){
     const music=layers.find(l=>l.name==='신나는 발걸음')
     const bell=layers.find(l=>l.name==='시작 종')
