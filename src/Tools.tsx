@@ -1,11 +1,17 @@
 import { SoundPanel } from './SoundPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlignCenter, Check, ImagePlus, Images, Newspaper, Replace, RotateCcw, Scissors, Type, ChevronDown, Clock3, FileText, Minus, Play, Plus, Trash2 } from 'lucide-react'
-import { maxCaptions, newCaption, type Caption, type Controls } from './types'
+import { AlignCenter, Check, ImagePlus, Images, Newspaper, Replace, RotateCcw, Scissors, Type, FileText, Minus, Play, Plus, Trash2 } from 'lucide-react'
+import { maxCaptions, newCaption, type Caption, type Controls, type Scene } from './types'
 import { cutError, cutImpact, scriptCaptions, trimScene, type CutRange } from './edit'
 import './tools.css'
 
-type Panel = Controls & { captionTarget?: string; preview?: (from: number, to: number) => void }
+type Panel = Controls & {
+  captionTarget?: string
+  captionOffset?: number
+  captionSelected?: (id: string) => void
+  captionRequest?: {id: string; focus?: boolean}
+  preview?: (from: number, to: number) => void
+}
 type Props = Panel & {
   tab: 'cut' | 'captions' | 'sound' | 'media'
   draft?: CutRange
@@ -20,6 +26,7 @@ type Props = Panel & {
   addTitle: () => void
   addNews: () => void
   practice?: boolean
+  addAfter?: number
 }
 
 export function Tools(props: Props) {
@@ -100,18 +107,43 @@ function Choices<T extends string>({ title, options, value, select, color }: {
   </div>
 }
 
-function CaptionPanel({ scene, time, update, seek, pause, notify, preview, captionTarget }: Panel) {
+// A blank draft may contain an unfinished Korean syllable. Reopen it intact.
+export function addCaption(scene: Scene, time: number, notify: Controls['notify']) {
   const { captions, length } = scene
-  const [selected, select] = useState(captionTarget)
+  if (time >= length) return notify('장면이 끝났어요. 재생 줄에서 글이 나올 곳을 먼저 골라요.')
+  const blank = captions.find(c => !c.text.trim() && c.from <= time && time < c.to)
+  if (blank) return blank
+  if (captions.length >= maxCaptions) return notify('한 장면에 자막을 1,000개까지 넣을 수 있어요.')
+  let from = time
+  const sorted = [...captions].sort((a, b) => a.from - b.from)
+  for (const c of sorted) {
+    if (c.from > from) break
+    if (c.to > from) {
+      if (!c.text.trim()) return c
+      from = c.to
+    }
+  }
+  // If this scene has no gap left, keep both texts editable at different heights.
+  if (from >= length) from = time
+  else if (from > time) notify('앞 자막이 끝나는 자리부터 넣었어요.')
+  const next = sorted.find(c => c.from > from)
+  return newCaption('', Math.min(from + 3, next?.from ?? length), from)
+}
+
+function CaptionPanel({ scene, time, update, seek, pause, notify, preview,
+  captionTarget, captionOffset = 0, captionSelected, captionRequest }: Panel) {
+  const { captions, length } = scene
+  const [local, setLocal] = useState(captionTarget)
+  const select = captionSelected ?? setLocal
+  const selected = captionSelected ? captionTarget : local
   const [script, showScript] = useState(false)
-  const [expanded, expand] = useState(false)
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
-    if (captionTarget) {
+    if (captionRequest) {
       showScript(false)
-      select(captionTarget)
+      if (captionRequest.focus) requestAnimationFrame(() => box.current?.focus())
     }
-  }, [captionTarget])
+  }, [captionRequest])
   const current = captions.find(c => c.id === selected)
     ?? captions.find(c => c.from <= time && time < c.to) ?? captions[0]
   function choose(c: Caption) {
@@ -128,23 +160,19 @@ function CaptionPanel({ scene, time, update, seek, pause, notify, preview, capti
     if (time < current.from || time >= current.to) seek(current.from)
   }
   function add() {
-    if (captions.length >= maxCaptions) return notify('한 장면에 자막을 1,000개까지 넣을 수 있어요.')
-    if (time >= length) {
-      notify('장면이 끝났어요. 재생 줄에서 글이 나올 곳을 먼저 골라요.')
-      return
-    }
-    const c = newCaption('', Math.min(time + 3, length), time)
-    setAll([...captions, c])
+    const c = addCaption(scene, time, notify)
+    if (!c) return
+    if (!captions.includes(c)) setAll([...captions, c])
     choose(c)
     requestAnimationFrame(() => box.current?.focus())
   }
-  function changeTime(from: number, to: number) {
+  function changeTime(from: number, to: number, end = false) {
     if (to <= from) {
       notify('자막 끝이 시작보다 뒤에 오게 해요.')
       return
     }
     edit({ from, to })
-    seek(from)
+    seek(end ? Math.max(from, to - .1) : from)
   }
   const buttons = <div className="ed-choices ed-caption-actions">
     <button className={current ? 'tint' : 'primary'} data-help="add-caption" onClick={add}>
@@ -175,19 +203,50 @@ function CaptionPanel({ scene, time, update, seek, pause, notify, preview, capti
   const free = (Object.keys(positions) as Caption['position'][]).find(isFree)
   const rows = current.text.split('\n').reduce((n, s) => n + Math.max(1, Math.ceil(s.length / ({ s: 30, m: 23, l: 18 })[size])), 0)
   return <>
+    <div className="ed-caption-main">
+      <div className="ed-field">
+        <div className="ed-heading">자막 내용<span>{current.text.length}/72</span><b>길이 {seconds(to - from)}</b></div>
+        <textarea ref={box} value={current.text} onChange={e => edit({ text: e.target.value })}
+          aria-label="자막 내용" data-help="caption-text" onFocus={pause} maxLength={72} rows={2} placeholder="여기에 자막을 써요."/>
+      </div>
+      <div className="ed-caption-times" data-help="caption-times">
+        {(['시작', '끝'] as const).map((label, i) => {
+          const value = i ? to : from
+          const step = (delta: number) => {
+            const next = Math.max(0, Math.min(length, +(value + delta).toFixed(8)))
+            if (i) changeTime(from, next, true)
+            else changeTime(next, to)
+          }
+          return <div key={label}>
+            <span>{label}</span>
+            <div>
+              <button aria-label={label + ' 0.1초 앞당기기'} data-help={i ? 'caption-end-less' : 'caption-start-less'}
+                disabled={i ? value - .1 <= from + 1e-8 : value <= 0} onClick={() => step(-.1)}><Minus size={18}/></button>
+              <strong>{seconds(captionOffset + value)}</strong>
+              <button aria-label={label + ' 0.1초 늦추기'} data-help={i ? 'caption-end-more' : 'caption-start-more'}
+                disabled={i ? value >= length : value + .1 >= to - 1e-8} onClick={() => step(.1)}><Plus size={18}/></button>
+            </div>
+          </div>
+        })}
+      </div>
+      <div className="ed-choices ed-caption-play">
+        {preview && <button className="primary" data-help="caption-preview" onClick={() => preview(from, to)}><Play size={18}/>이 자막만 재생</button>}
+        <button className="outline" aria-label="이 자막 빼기" onClick={() => {
+          setAll(others)
+          if (others.length) choose(others[0])
+          notify('자막을 뺐어요. 되돌리기로 다시 넣을 수 있어요.')
+        }}><Trash2 size={17}/>빼기</button>
+      </div>
+    </div>
+    <p>자막 양끝을 끌거나 − / +로 0.1초씩 바꿔요.</p>
     {captions.length > 1 && <select value={current.id} aria-label="고칠 자막" onChange={e => {
       choose(captions.find(c => c.id === e.target.value)!)
     }}>
       {captions.map((c, i) => <option key={c.id} value={c.id}>
-        {i + 1}번 · {seconds(c.from)} · {c.text || '새 자막'}
+        {i + 1}번 · {seconds(captionOffset + c.from)} · {c.text || '새 자막'}
       </option>)}
     </select>}
     <div className="ed-caption-grid">
-      <div className="ed-field">
-        <div className="ed-heading">자막 내용<span>{current.text.length}/72</span></div>
-        <textarea ref={box} value={current.text} onChange={e => edit({ text: e.target.value })}
-          aria-label="자막 내용" data-help="caption-text" onFocus={pause} maxLength={72} rows={2} placeholder="여기에 자막을 써요."/>
-      </div>
       <Choices title="글자 모양" color options={styles} value={current.style} select={style => edit({ style })}/>
       <Choices title="자막 위치" options={positions} value={position} select={position => edit({ position })}/>
       <Choices title="글자 크기" options={sizes} value={size} select={size => edit({ size })}/>
@@ -198,22 +257,11 @@ function CaptionPanel({ scene, time, update, seek, pause, notify, preview, capti
       : '글이 나오는 시간을 바꿔요.'}
     </div>}
     {to - from < 1 && <p className="ed-warn">글이 1초 안에 사라져요. 시간을 늘려 보세요.</p>}
-    <button className="ed-timing" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-      <Clock3 size={18}/>{seconds(from)} ~ {seconds(to)}<span>시간 바꾸기</span><ChevronDown size={18}/>
-    </button>
-    {expanded && <>
-      <TimeControl label="시작" value={from} min={0} max={length}
-        set={v => changeTime(v, to)} mark={() => changeTime(time, to)}/>
-      <TimeControl label="끝" value={to} min={0} max={length}
-        set={v => changeTime(from, v)} mark={() => changeTime(from, time)}/>
-      {preview && <button className="tint" onClick={() => preview(from, to)}><Play size={18}/>이 자막만 재생</button>}
-    </>}
+    <div className="ed-choices">
+      <button className="tint" onClick={() => changeTime(time, to)}>여기서 시작</button>
+      <button className="tint" onClick={() => changeTime(from, time, true)}>여기까지</button>
+    </div>
     {buttons}
-    <button className="danger" onClick={() => {
-      setAll(others)
-      if (others.length) choose(others[0])
-      notify('자막을 뺐어요. 되돌리기로 다시 넣을 수 있어요.')
-    }}><Trash2 size={17}/>이 자막 빼기</button>
   </>
 }
 
@@ -293,7 +341,7 @@ const palette = [
   ['#8246af', '보라'], ['#f9d584', '노랑'], ['#ffe0dc', '분홍']
 ]
 
-function MediaPanel({ scene, add, remove, addNews, addTitle, replace, pause, update, only }: Props) {
+function MediaPanel({ scene, add, addAfter, remove, addNews, addTitle, replace, pause, update, only }: Props) {
   const title = !scene.media && !scene.news
   return <>
     {title && <>
@@ -320,7 +368,7 @@ function MediaPanel({ scene, add, remove, addNews, addTitle, replace, pause, upd
       <input value={scene.credit} onFocus={pause} maxLength={100} placeholder="예) 우리 모둠이 직접 찍음"
         onChange={e => update({ ...scene, credit: e.target.value })}/>
     </label>
-    <div className="ed-heading ed-line">장면 추가</div>
+    <div className="ed-heading ed-line">{addAfter ? addAfter + '번 장면 뒤에 추가' : '장면 추가'}</div>
     <button className="primary" onClick={add}><Images size={19}/>사진·영상 추가</button>
     <div className="ed-choices">
       <button className="outline" onClick={addTitle}><Type size={19}/>글 화면 추가</button>

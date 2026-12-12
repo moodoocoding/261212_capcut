@@ -199,7 +199,7 @@ export function Timeline({project,select,move,add,remove,transition,help,readOnl
               <span key={i} style={{left:place(i*step)}}>{seconds(i*step)}</span>)}
           </div>
         <div className="vr-label vr-caption-label"><CaptionActions project={project} captions={captions} readOnly={readOnly} pause={pause}/></div>
-        <div className="vr-caption-box"><CaptionLane project={project} captions={captions} readOnly={readOnly} scale={scale} pause={pause} zoomTo={zoomTo}/></div>
+        <div className="vr-caption-box"><CaptionLane project={project} viewport={viewport} captions={captions} readOnly={readOnly} scale={scale} pause={pause} zoomTo={zoomTo}/></div>
         <div className="vr-label vr-scene-label">
           <button data-help="add" disabled={readOnly} aria-label={'장면 추가 · 지금 보는 '+(index+1)+'번 뒤'} onClick={add}>
             <span>장면 추가<small>{index+1}번 뒤에 이어 붙이기</small></span>
