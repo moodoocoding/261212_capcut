@@ -168,3 +168,149 @@ export async function scrub(untrimmed = false) {
   root.unmount()
   return [before > 200, after > 200]
 }
+
+async function layeredNews() {
+  const { newsScene } = await import('../src/newsRender')
+  const first = newsScene('school')
+  first.length = 2
+  first.captions = [{...newCaption('달려라, 우리 반!', 1.4, .6), position:'top'}]
+  const project = newProject('운동회 소식', splitScene(first, 1))
+  const image = async (sticker: boolean) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 160
+    canvas.height = 90
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = sticker ? '#00ff00' : '#ff0000'
+    ctx.fillRect(0, 0, sticker ? 80 : 160, 90)
+    const blob = await new Promise<Blob>(done => canvas.toBlob(b => done(b!)))
+    return {id: crypto.randomUUID(), blob, duration: 4, kind: 'image' as const, thumb: ''}
+  }
+  // Insert the higher lane first. Its transparent half should reveal the red photo.
+  const shared = {offset: 0, volume: 0, position: 'center' as const}
+  project.layers = [
+    {...shared, id:'badge', lane:2, media:await image(true), sticker:true, start:.6, length:.8, size:.9},
+    {...shared, id:'photo', lane:1, media:await image(false), start:.2, length:1.6, size:1},
+  ]
+  return project
+}
+
+function layersAt(ctx: CanvasRenderingContext2D) {
+  const pixel = (x:number,y:number) => ctx.getImageData(x,y,1,1).data
+  const [r,g] = pixel(960, 320)
+  const [l,m] = pixel(320, 320)
+  const title = pixel(108, 640)
+  const caption = pixel(640, 105)
+  return {photo: r>210 && g<40, sticker: m>210 && l<40, title: title.every(v=>v>210),
+    caption: caption[0]<80 && caption[1]<80 && caption[2]<80}
+}
+
+export async function previewLayers() {
+  const project = await layeredNews()
+  const root = createRoot(document.body)
+  const result = []
+  try {
+    for (const seconds of [.1,.2,.6,1.2,1.4,1.8]) {
+      const index = seconds<1 ? 0 : 1
+      await new Promise<void>((onReady,notify) => root.render(createElement(Player, {
+        project:{...project, index, time:seconds-index}, playing:false, onReady, notify, onEnd(){}, onTime(){},
+      })))
+      result.push(layersAt(document.querySelector('canvas')!.getContext('2d')!))
+    }
+  } finally { root.unmount() }
+  return result
+}
+
+async function tone(hz: number) {
+  const { Output, WavOutputFormat, BufferTarget, AudioBufferSource } = await import('mediabunny')
+  const output = new Output({format: new WavOutputFormat(), target: new BufferTarget()})
+  const audio = new AudioBufferSource({codec:'pcm-s16'})
+  output.addAudioTrack(audio)
+  await output.start()
+  const samples = new AudioBuffer({length:96000, sampleRate:48000})
+  const channel = samples.getChannelData(0)
+  for(let i=0; i<channel.length; i++) channel[i] = .3*Math.sin(2*Math.PI*hz*i/48000)
+  await audio.add(samples)
+  await output.finalize()
+  const blob = new Blob([output.target.buffer!], {type:'audio/wav'})
+  return {id:crypto.randomUUID(), kind:'audio' as const, blob, thumb:'', duration:2}
+}
+
+async function withSound() {
+  const project = await layeredNews()
+  const audio = {offset:0, position:'center' as const, size:1}
+  project.layers!.push(
+    {...audio, id:'music', lane:1, media:await tone(480), start:0, length:2, volume:.4},
+    {...audio, id:'bell', lane:2, media:await tone(960), start:.6, length:.8, volume:.7},
+  )
+  return project
+}
+
+// Listen to this isolated Chromium tab's output, never to a microphone.
+export async function playSounds() {
+  const project = await withSound()
+  const root = createRoot(document.body)
+  document.title = 'StudioMixTest'
+  const stream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}, preferCurrentTab:true})
+  const context = new AudioContext()
+  const analyser = context.createAnalyser()
+  analyser.smoothingTimeConstant = 0
+  context.createMediaStreamSource(stream).connect(analyser)
+  const bins = new Float32Array(analyser.frequencyBinCount)
+  const result: boolean[][] = []
+  try {
+    await new Promise<void>((onEnd,notify) => root.render(createElement(Player, {
+      project, playing:true, onEnd, notify, onTime(){},
+      onFrame(seconds) {
+        if (seconds >= [.35,.9,1.25,1.75][result.length]) {
+          analyser.getFloatFrequencyData(bins)
+          result.push([480,960].map(hz=>bins[Math.round(hz*analyser.fftSize/context.sampleRate)] > -60))
+        }
+      }
+    })))
+  } finally {
+    root.unmount()
+    stream.getTracks().forEach(track=>track.stop())
+    await context.close()
+  }
+  return result
+}
+
+export async function saveLayers() {
+  const { exportVideo } = await import('../src/export')
+  const file = await exportVideo(await withSound(), () => {}, new AbortController().signal)
+  const video = document.createElement('video')
+  video.src = URL.createObjectURL(file)
+  const canvas = document.createElement('canvas')
+  canvas.width = 1280
+  canvas.height = 720
+  const ctx = canvas.getContext('2d')!
+  const frames = []
+  try {
+    for (const time of [.11,.21,.61,1.21,1.41,1.81]) {
+      await new Promise((resolve,reject) => {
+        video.onseeked = resolve
+        video.onerror = reject
+        video.currentTime = time
+      })
+      ctx.drawImage(video, 0, 0)
+      frames.push(layersAt(ctx))
+    }
+  } finally { URL.revokeObjectURL(video.src) }
+  const rate = 48000
+  const audio = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await file.arrayBuffer())
+  const samples = audio.getChannelData(0)
+  // Measure each tone independently over a whole number of cycles.
+  const amplitude = (time:number, hz:number) => {
+    let x=0, y=0
+    const count = rate/20
+    for (let i=0; i<count; i++) {
+      const value = samples[Math.round(time*rate)+i]
+      const angle = 2*Math.PI*i*hz/rate
+      x += Math.sin(angle)*value
+      y += Math.cos(angle)*value
+    }
+    return 2*Math.hypot(x,y)/count
+  }
+  const times = [.45,.7,.91,1.1,1.25,1.5]
+  return {frames, duration:video.duration, music:times.map(t=>amplitude(t,480)), bell:times.map(t=>amplitude(t,960))}
+}

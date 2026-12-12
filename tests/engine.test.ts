@@ -65,4 +65,37 @@ describe.skipIf(!existsSync(executablePath))('브라우저 재생 및 영상 저
     const result = await page.evaluate("import('/tests/engine.browser.ts').then(m => m.scrub(true))")
     expect(result).toEqual([true])
   }, 30000)
+
+  it('미리보기에서 장면 경계를 지나는 화면 1 위에 투명 스티커와 뉴스 제목, 자막이 보인다', async () => {
+    const result = await page.evaluate("import('/tests/engine.browser.ts').then(m => m.previewLayers())")
+    const base = {photo:false, sticker:false, title:true, caption:false}
+    const photo = {...base, photo:true}
+    const all = {...photo, sticker:true, caption:true}
+    expect(result).toEqual([base,photo,all,all,photo,base])
+  })
+
+  it('미리보기에서 음악이 이어지는 동안 효과음은 지정한 구간에서만 함께 들린다', async () => {
+    const testBrowser = await chromium.launch({
+      executablePath, ignoreDefaultArgs: ['--mute-audio'],
+      args: ['--auto-select-tab-capture-source-by-title=StudioMixTest'],
+    })
+    try {
+      const tab = await testBrowser.newPage()
+      await tab.goto(server.resolvedUrls!.local[0] + 'src/types.ts')
+      const sounds = await tab.evaluate("import('/tests/engine.browser.ts').then(m => m.playSounds())")
+      expect(sounds).toEqual([[true,false],[true,true],[true,true],[true,false]])
+    } finally { await testBrowser.close() }
+  }, 15000)
+
+  it('완성 파일에서 두 화면과 두 소리가 자막과 같은 시각에 겹치고 장면 경계 뒤에도 이어진다', async () => {
+    const result = await page.evaluate<Awaited<ReturnType<typeof import("./engine.browser").saveLayers>>>(
+      "import('/tests/engine.browser.ts').then(m => m.saveLayers())")
+    const base = {photo:false, sticker:false, title:true, caption:false}
+    const photo = {...base, photo:true}
+    const all = {...photo, sticker:true, caption:true}
+    expect(result.duration).toBeCloseTo(2,1)
+    expect(result.frames).toEqual([base,photo,all,all,photo,base])
+    expect(result.music.map(v=>v>.07 && v<.17)).toEqual([true,true,true,true,true,true])
+    expect(result.bell.map(v=>v>.16 && v<.26)).toEqual([false,true,true,true,true,false])
+  }, 30000)
 })

@@ -1,4 +1,4 @@
-import { drawNews } from "./newsRender"
+import { drawGraphics, drawStage } from './newsRender'
 import type { Caption, Layer, Scene } from './types'
 
 export const width = 1280, height = 720
@@ -69,8 +69,10 @@ function contain(ctx: Context, source: Picture, layer?: Layer) {
       x = layer.position.endsWith('l') ? pad : dx - pad
       y = layer.position.startsWith('t') ? pad : dy - pad
     }
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(x - 4, y - 4, w * scale + 8, h * scale + 8)
+    if (!layer.sticker) {
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(x - 4, y - 4, w * scale + 8, h * scale + 8)
+    }
   }
   ctx.drawImage(source, x, y, w * scale, h * scale)
 }
@@ -90,18 +92,18 @@ function title(ctx: Context, scene: Scene) {
 
 // Preview and export always use the same 720p space and scene-relative clock.
 export function drawFrame(ctx: Context, scenes: Scene[], index: number, time: number,
-  main: Picture | null, side: Picture | null, paused = false, overlay?: {layer: Layer, picture: Picture | null}) {
+  main: Picture | null, side: Picture | null, paused = false, overlays: {layer: Layer, picture: Picture | null}[] = []) {
   const scene = scenes[index]
   ctx.fillStyle = main ? '#111827' : scene.background
   ctx.fillRect(0, 0, width, height)
-  if (scene.news) {
-    ctx.save()
-    drawNews(ctx, scene, time, main, side)
-    ctx.restore()
-  } else if (main) contain(ctx, main)
+  if (scene.news) drawStage(ctx, scene.news, main, side)
+  else if (main) contain(ctx, main)
   else title(ctx, scene)
 
-  if (overlay?.picture) contain(ctx, overlay.picture, overlay.layer)
+  for (const {picture, layer} of overlays) {
+    if (picture) contain(ctx, picture, layer)
+  }
+  if (scene.news) drawGraphics(ctx, scene.news, time, scene.length)
   for (const item of scene.captions) {
     if (item.text.trim() && time >= item.from && time < item.to) caption(ctx, item, !!scene.news)
   }
