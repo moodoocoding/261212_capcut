@@ -128,14 +128,14 @@ export async function replay() {
   return {red: r > 180 && g < 80 && b < 80, canceled, unchanged: initial === JSON.stringify(title)}
 }
 
-export async function scrub() {
+export async function scrub(untrimmed = false) {
   const { exportVideo } = await import('../src/export')
   const original = newProject('두 색', [
     {...newScene(), background:'#ff0000', length:.5},
     {...newScene(), background:'#00ff00', length:.5},
   ])
   const blob = await exportVideo(original, () => {}, new AbortController().signal)
-  const scene = {...newScene({id:'clip', kind:'video', blob, duration:1, thumb:''}), offset:.2, length:.8}
+  const scene = {...newScene({id:'clip', kind:'video', blob, duration:1, thumb:''}), offset:untrimmed ? 0 : .2, length:untrimmed ? 1 : .8}
   const root = createRoot(document.body)
   const project = newProject('구간', [scene])
   const show = (time:number) => root.render(createElement(Player, {
@@ -144,6 +144,7 @@ export async function scrub() {
   show(0)
   const ctx = await waitForFrame(c => c.getImageData(640, 360, 1, 1).data[0] > 200)
   const before = ctx.getImageData(640, 360, 1, 1).data[0]
+  if (untrimmed) { root.unmount(); return [before > 200] }
   for (const time of [.1, .4, .1, .4, .08, .35]) {
     show(time)
     await new Promise(resolve => setTimeout(resolve, 1))
