@@ -284,6 +284,8 @@ export async function playSounds() {
 export async function saveLayers() {
   const { exportVideo } = await import('../src/export')
   const file = await exportVideo(await withSound(), () => {}, new AbortController().signal)
+  const { Input, BlobSource, CanvasSink, MP4, WEBM } = await import('mediabunny')
+  const input = new Input({source:new BlobSource(file), formats:[MP4,WEBM]})
   const video = document.createElement('video')
   video.src = URL.createObjectURL(file)
   const canvas = document.createElement('canvas')
@@ -292,21 +294,23 @@ export async function saveLayers() {
   const ctx = canvas.getContext('2d')!
   const frames = []
   try {
-    // Wait for Chromium to decode the first frame before seeking.
+    // Confirm native playback separately. A seeked event can precede the frame's presentation.
     await new Promise((resolve,reject) => {
       video.onloadeddata = resolve
       video.onerror = reject
     })
-    for (const time of [.11,.21,.61,1.21,1.41,1.81]) {
-      await new Promise((resolve,reject) => {
-        video.onseeked = resolve
-        video.onerror = reject
-        video.currentTime = time
-      })
-      ctx.drawImage(video, 0, 0)
+    const track = await input.getPrimaryVideoTrack()
+    if (!track) throw new Error('완성 파일에 영상이 없어요.')
+    const sink = new CanvasSink(track)
+    for await (const frame of sink.canvasesAtTimestamps([.11,.21,.61,1.21,1.41,1.81])) {
+      if (!frame) throw new Error('완성 파일의 화면을 읽을 수 없어요.')
+      ctx.drawImage(frame.canvas, 0, 0)
       frames.push(layersAt(ctx))
     }
-  } finally { URL.revokeObjectURL(video.src) }
+  } finally {
+    input.dispose()
+    URL.revokeObjectURL(video.src)
+  }
   const rate = 48000
   const audio = await new OfflineAudioContext(1, 1, rate).decodeAudioData(await file.arrayBuffer())
   const samples = audio.getChannelData(0)
