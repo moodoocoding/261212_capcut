@@ -44,12 +44,12 @@ function Backup({project,help}:Pick<Props,'project'|'help'>) {
     finally {setBusy(false)}
   }
   return <div className="vr-prompt">
-    <strong>다른 기기에서도 편집하려면</strong>
-    <p>편집용 백업에는 원본과 녹음도 들어 있어요. 소중히 보관해요. 2판 백업은 최신 앱에서 ‘백업 불러오기’로 열어요.</p>
+    <strong>다른 기기에서 이어서 고치려면</strong>
+    <p>원본과 녹음이 든 백업 파일(.vroom)을 안전하게 보관해요. 새 기기에서는 최신 앱의 ‘백업 불러오기’로 열어요.</p>
     {error && <p className="vr-error">{error}</p>}
     <div className="vr-actions">
       {url?<a className="vr-button primary" download={safeName(project.name)+'.vroom'} href={url}><Download size={19}/>백업 파일 받기</a>:
-        <button data-help="backup" className="outline" disabled={busy} onClick={prepare}><Archive size={19}/>{busy?'준비 중…':'편집용 백업'}</button>}
+        <button data-help="backup" className="outline" disabled={busy} onClick={prepare}><Archive size={19}/>{busy?'준비 중…':'편집용 백업 받기'}</button>}
       <button onClick={()=>help('backup')}>백업 따라 하기</button>
     </div>
   </div>
@@ -68,12 +68,12 @@ export function Finish({project,close,help,home,saved,error,flush,savingCut}:Pro
   const done=phase==='done' && saved>0
   const failed=phase==='failed'
   const busy=phase==='writing'
-  return <Dialog title={done?'이 기기에 저장했어요':busy?'저장하고 있어요':failed?'저장되지 않았어요':'오늘은 여기까지'}
+  return <Dialog title={done?'이 기기에 저장했어요':busy?'저장하고 있어요':failed?'저장되지 않았어요':'저장하고 나가기'}
     close={busy?undefined:close} guide={()=>help('resume')}>
     {done?<><p><strong>{project.name}</strong> · {date(saved)}</p>
-      <p>다음에 같은 기기와 브라우저에서 ‘이어서 만들기’를 누르고 ‘{project.name}’을 찾아요.</p></>:
+      <p>다음 시간에 같은 기기와 브라우저를 열고 ‘내 작품’에서 찾아요. 안 보이면 ‘모두 보기’를 눌러요.</p></>:
       failed?<p className="vr-error" role="alert">{error || '편집 내용이 바뀌었어요. 다시 저장해요.'}</p>:
-      <p>‘{project.name}’에 쓰던 글과 멈춘 위치를 저장해요.</p>}
+      <p>‘{project.name}’에 쓰던 글과 멈춘 위치를 저장해요. 다음 시간에 이 기기에서 이어서 고칠 수 있어요.</p>}
     {!busy && <>
       <Backup project={project} help={help}/>
       <div className="vr-actions">
@@ -129,7 +129,7 @@ export function Exporter({project:p,close,help,fix}:Props & {fix:(index:number,c
     task.current?.abort()
     setError('영상 만들기를 취소했어요. 편집하던 작품은 그대로예요.')
   }
-  return <Dialog title={result?'파일 준비됨':ratio!==undefined?'영상 만드는 중':'영상 저장'}
+  return <Dialog title={result?'파일 준비됨':ratio!==undefined?'영상 만드는 중':'영상 파일 만들기'}
     close={ratio!==undefined?cancel:close} guide={ratio===undefined?()=>help('save'):undefined}>
     {result ? <>
       <p><strong>{name}.{format.toLowerCase()}</strong> · {clock(total)} · {result.size<1e6 ? Math.ceil(result.size/1000)+' KB' : (result.size/1e6).toFixed(1)+' MB'}</p>
@@ -148,7 +148,7 @@ export function Exporter({project:p,close,help,fix}:Props & {fix:(index:number,c
       <label>발표용 파일 이름<input value={name} maxLength={100} onChange={e=>setName(e.target.value)}/></label>
       {invalid && <p className="vr-error">빈칸이나 특수 문자를 확인해요. <button onClick={()=>setName(safeName(name))}>이름 고치기</button></p>}
       <p>{clock(total)} · 720p · 약 {mb} MB · MP4 또는 WebM</p>
-      <p className="vr-note">발표용 영상 한 개를 만들어요. 나중에 고칠 작품은 ‘오늘은 여기까지’에서 따로 저장해요.</p>
+      <p className="vr-note">발표할 영상을 한 파일로 만들어요. 이 기기에서 이어서 고치려면 ‘저장하고 나가기’를 눌러요.</p>
       <div className="vr-prompt">
         <strong>발표 전에 확인해요</strong>
         {!!p.layers?.length && <p>추가한 영상과 음악도 사용할 수 있는 자료인지 확인해요.</p>}

@@ -73,6 +73,6 @@ export function Studios({pick, close, help}:PickerProps) {
   const [scenes] = useState(()=>[newsScene('blue'), newsScene('school'), newsScene('weather')])
   return <Dialog title="배경 고르기" close={close} wide guide={()=>help('news')}>
     <p>어떤 스튜디오에서 소식을 전할까요? 배경은 나중에도 바꿀 수 있어요.</p>
-    <div className="vr-studios">{scenes.map((s,i)=><StudioCard key={s.id} scene={s} title={['파란 뉴스룸','학교 소식','날씨 예보'][i]} pick={pick}/>)}</div>
+    <div className="vr-studios">{scenes.map(s=><StudioCard key={s.id} scene={s} title={s.label} pick={pick}/>)}</div>
   </Dialog>
 }

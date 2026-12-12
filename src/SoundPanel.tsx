@@ -188,16 +188,15 @@ export function SoundPanel({ scene, layers, pause, seek, update, notify, practic
     } else session.current?.stop()
   }
   return <>
+    <button className="primary" onClick={start} data-help="voice"><Mic size={19}/>{voice ? '다시 녹음' : '내 목소리 녹음'}</button>
+    <p className="ed-voice-time">3·2·1 뒤에 시작해요 <b>최대 {length.toFixed(1)}초</b></p>
+    {voice && preview && <button className="tint" onClick={() => preview(0, length)}>
+      <Play size={18}/>이 장면 다시 듣기
+    </button>}
     {scene.media?.kind === 'video' && <Level name="촬영 소리" value={scene.volume} levels={levels}
       id={scene.id} change={volume => update({ ...scene, volume })}/>}
     {voice && <Level name="내 목소리" value={scene.voiceVolume} levels={levels}
       id={scene.id + '-voice'} change={voiceVolume => update({ ...scene, voiceVolume })}/>}
-    {!voice && <div className="ed-intro"><Mic size={27}/><strong>목소리로 설명해 볼까요?</strong>
-      <p>3, 2, 1 뒤에 장면을 보며 말해요.<br/>{length.toFixed(1)}초 뒤에 저절로 멈춰요.</p></div>}
-    {voice && preview && <button className="tint" onClick={() => preview(0, length)}>
-      <Play size={18}/>이 장면 다시 듣기
-    </button>}
-    <button className="primary" onClick={start} data-help="voice"><Mic size={19}/>{voice ? '다시 녹음' : '내 목소리 녹음'}</button>
     {voice && <button className="danger" onClick={() => {
       update({ ...scene, voice: undefined, voiceOffset: 0, voiceLength: undefined, voiceVolume: 1 })
       notify('녹음을 뺐어요. 되돌리기로 다시 넣을 수 있어요.')

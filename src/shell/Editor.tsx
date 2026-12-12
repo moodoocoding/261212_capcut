@@ -316,8 +316,11 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   return <>
     <header className="vr-header" hidden={wide}>
       <div className="vr-bar vr-row">
-        <button className="vr-home-action" aria-label={readOnly?'처음 화면으로':'오늘은 여기까지'} data-help="finish"
-          onClick={()=>readOnly?home():show('finish')}><House size={21}/><span>{readOnly?'처음으로':'오늘은 여기까지'}</span></button>
+        <button className="vr-home-action" data-help="finish" onClick={()=>readOnly?home():show('finish')}>
+          <House size={21}/>{readOnly?'처음 화면으로':<>
+            <span className="vr-action-full">저장하고 나가기</span><span className="vr-action-short">저장 후 나가기</span>
+          </>}
+        </button>
         <button data-help="rename" className="vr-title" aria-label={'작품 별칭 '+p.name} disabled={readOnly}
           onClick={()=>show('rename')}><strong>{p.name}</strong>{!readOnly&&<Pencil size={17}/>}</button>
         <span role="status" className={'vr-status'+(error?' vr-error':'')} title={status}>
@@ -326,7 +329,9 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
         <button data-help="undo" title="되돌리기" aria-label="되돌리기" disabled={!work.canUndo} onClick={()=>cut?returnToCut():change(()=>work.undo())}><Undo2 size={22}/></button>
         <button data-help="redo" title="다시 하기" aria-label="다시 하기" disabled={!work.canRedo} onClick={()=>cut?returnToCut():change(()=>work.redo())}><Redo2 size={22}/></button>
         <button data-help="help" className="vr-guide-button" aria-label="따라 하기" onClick={()=>help(current)}><BookOpen size={22}/><span>따라 하기</span></button>
-        <button className="primary vr-save" data-help="save" onClick={()=>show('export')}><Download size={21}/>영상 저장</button>
+        <button className="primary vr-save" data-help="save" onClick={()=>show('export')}><Download size={21}/>
+          <span className="vr-action-full">영상 파일 만들기</span><span className="vr-action-short">발표용 영상</span>
+        </button>
       </div>
     </header>
     {!wide && error && <div className="vr-alert vr-row" role="alert"><span>저장되지 않았어요. {error}</span>
