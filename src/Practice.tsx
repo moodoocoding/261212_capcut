@@ -18,8 +18,8 @@ async function sample(path:string):Promise<Asset> {
     thumb:'/examples/'+(video?'relay.webp':path), blob:await result.blob()}
 }
 async function createSamples() {
-  const [video,photo]=await Promise.all([sample('practice.mp4'),sample('relay.webp')])
-  return {video,photo}
+  const [video,photo,school]=await Promise.all([sample('practice.mp4'),sample('relay.webp'),sample('school.webp')])
+  return {video,photo,school}
 }
 type Samples=Awaited<ReturnType<typeof createSamples>>
 
@@ -35,26 +35,35 @@ export function Practice(props:Props) {
   return data ? <Exercise {...props} data={data}/> : <p role="status">예제 자료를 열고 있어요.</p>
 }
 
-function initialProject(id:LessonId,{photo,video}:Samples) {
+function initialProject(id:LessonId,{photo,video,school}:Samples) {
   const first=newScene(video)
   const second=newScene(photo)
+  if(id==='check'){
+    const scene=newsScene('blue')
+    scene.news!.side=photo
+    return newProject('발표 전 점검',[scene])
+  }
   if(id==='news'||id==='camera') return newProject('연습 뉴스',[newsScene('blue')])
   if(id==='backup'||id==='resume') first.captions=[newCaption('우리 반 이어달리기',8)]
   if(id==='transition'||id==='play'||id==='order'){
+    first.media=school
     first.length=4
     return {...newProject('연습용',[first,second]),index:id==='order'?1:0}
   }
-  if(id==='captions') first.media=photo
+  if(id==='overlap') first.captions=[newCaption('힘내!',8),newCaption('우리 반 이어달리기',8)]
+  if(id==='captions'||id==='overlap') first.media=photo
   return newProject('연습용',[first])
 }
 
 // The practice project and its saved copy live only while this exercise is mounted.
 function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
   const [p,set]=useState(()=>initialProject(id,data))
+  const [run,restart]=useState(0)
   const [playing,play]=useState(false)
   const [message,notify]=useState('')
   const [hint,help]=useState(false)
   const [stage,advance]=useState(0)
+  const [copies,setCopies]=useState(['학교 뉴스','운동장 소식 사본'])
   const [saved,save]=useState<Project>()
   const [fade,chooseFade]=useState(false)
   const [name,rename]=useState('')
@@ -66,9 +75,11 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
   const hasCaption=scene.captions.some(c=>c.text.trim())
   function seek(time:number){
     play(false)
+    notify('')
     set(prev=>({...prev,time}))
   }
   function preview(from:number,to?:number,index=p.index){
+    if(playing) restart(v=>v+1)
     stop.current=to
     set(prev=>({...prev,time:from,index}))
     play(true)
@@ -81,10 +92,12 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
   function update(next:Scene){
     play(false)
     notify('')
+    if(id==='split') return notify('‘여기서 나누기’를 눌러요. 남길 구간을 골랐다면 ‘전체 사용’으로 돌아가요.')
     set(prev=>({...prev,scenes:prev.scenes.map((s,i)=>i===prev.index?next:s),time:Math.min(next.length,prev.time)}))
   }
   function split(){
     if(id!=='split') return notify('나누기는 목록의 ‘나누기와 복구’에서 연습해요.')
+    if(Math.abs(p.time-4)>.001) return notify('두 조각의 길이가 달라져요. 재생 위치를 4초에 맞춰요.')
     try{
       change({...p,scenes:splitScene(scene,p.time),time:0,index:1})
       advance(1)
@@ -103,15 +116,17 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
   function task(step:number,goal:string,body:React.ReactNode,target='',success=false){
     return {step,goal,body,target,success}
   }
-  function move(){
-    change({...p,scenes:[...p.scenes].reverse(),index:p.index===1?0:1})
-  }
   function lesson(){
     switch(id){
       case 'captions':
         return scene.captions.length
           ?task(2,'친구를 응원하는 말을 써 보세요.',tools('captions'),'caption-text',hasCaption)
           :task(1,'‘자막 넣기’를 눌러요.',tools('captions'),'add-caption')
+      case 'overlap': {
+        const [a,b]=scene.captions
+        const clear=!!a?.text.trim()&&!!b?.text.trim()&&(a.position!==b.position||a.to<=b.from)
+        return task(clear?2:1,'두 글이 함께 잘 읽히도록 자막 위치를 바꿔요.',tools('captions'),'caption-text',clear)
+      }
       case 'script':
         return task(scene.captions.length?2:0,'‘대본으로 만들기’에서 두 줄을 쓰고 자막 두 개로 만들어요.',
           tools('captions'),'script',scene.captions.length===2&&scene.captions.every(c=>c.text.trim()))
@@ -135,7 +150,8 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
       case 'title':
         if(p.scenes.length===1) return task(0,'‘글 화면 추가’를 눌러요.',tools('media'))
         return task(2,'제목을 쓰고 ‘앞으로’를 눌러 맨 앞에 놓아요.',<>
-          {p.index===1&&action('앞으로',move)}{tools('media')}</>,'',!!first.label.trim()&&!first.media)
+          {first.media&&action('앞으로',()=>change({...p,index:0,scenes:[p.scenes[1],first],time:0}))}
+          {scene.media?action('글 화면 선택',()=>change({...p,index:first.media?1:0,time:0})):tools('media')}</>,'',!!first.label.trim()&&!first.media)
       case 'order': {
         const photo=p.scenes.find(s=>s.media===data.photo)!
         return task(first===photo?2:1,first===photo?'사진의 길이를 6초로 바꿔요.':'이어달리기 사진을 앞으로 옮겨요.',<>
@@ -166,6 +182,19 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
         return task(2,'사진은 그대로 두고 뉴스 제목을 고쳐요.',panel,'news-title',
           !!scene.news.title.trim()&&scene.news.title!=='오늘의 주요 뉴스')
       }
+      case 'check': {
+        const news=scene.news!
+        if(!stage) return task(0,'예시 뉴스에 빠진 내용을 찾아요.',
+          action('1번 · 출처 없음 · 날짜 없음 · 고치기',()=>advance(1)))
+        if(news.side!==data.school) return task(1,'달리기 사진을 쓸 허락을 받지 못했어요.',
+          action('허락받은 사진으로 교체',()=>update({...scene,news:{...news,side:data.school}})))
+        return task(2,'학교 사진을 찍은 모둠과 찍은 날을 써요.',<>
+          <label>자료 출처<input placeholder="예) 우리 모둠" value={news.source}
+            onChange={e=>update({...scene,news:{...news,source:e.target.value}})} maxLength={24}/></label>
+          <label>자료 날짜<input placeholder="예) 10월 10일" value={news.date}
+            onChange={e=>update({...scene,news:{...news,date:e.target.value}})} maxLength={16}/></label>
+        </>,'',!!news.source.trim()&&!!news.date.trim())
+      }
       case 'start': case 'media': {
         if(!stage) return task(0,id==='start'?'자유 편집을 시작해요.':'장면 추가를 눌러요.',
           action(id==='start'?'자유 편집':'장면 추가',()=>advance(1)))
@@ -179,13 +208,32 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
       }
       case 'play':
         if(!stage) return task(0,'전체 화면에서 두 번째 장면으로 이동해요.',action('전체 화면',()=>{advance(1);preview(0)}))
+        if(stage===2) return task(2,'같은 장면에서 자막을 넣어 봐요.',tools('captions'),'',true)
         return task(p.index===1?2:1,'두 번째 장면에서 멈추고 ‘여기 고치기’를 눌러요.',<>
           {action('두 번째 장면으로',()=>change({...p,index:1,time:0}),'tint')}
           {action('여기 고치기',()=>{play(false);if(p.index===1) advance(2);else notify('아직 첫 장면이에요. 두 번째 장면을 찾아요.')})}
-        </>,'',stage===2)
+        </>)
+      case 'cleanup': {
+        const copy='운동장 소식 사본'
+        if(stage===1) return task(1,'지울 이름이 ‘운동장 소식 사본’인지 확인해요.',<>
+          <p>‘{copy}’을 지울까요? 갤러리 원본은 남아요.</p>
+          {action('취소',()=>advance(0),'outline')}
+          {action('작품 지우기',()=>{setCopies(copies.filter(c=>c!==copy));advance(2)},'danger')}
+        </>)
+        if(copies.includes(copy)) return task(0,'저장 공간이 부족해요. 연습 목록에서 필요 없는 사본만 골라요.',<>
+          {copies.map(c=><button className="outline" key={c} onClick={()=>{
+            if(c!==copy) return notify('이건 다른 모둠의 뉴스예요. 내 사본을 골라요.')
+            notify('');advance(1)
+          }}>{c} 삭제</button>)}
+        </>)
+        return task(2,'공간이 생겼어요. 다시 저장해 봐요.',<>
+          <p>남은 작품 · {copies.join(', ')}<br/>갤러리 원본도 그대로예요.</p>
+          {saved?<p>연습 자료함에 저장했어요.</p>:action('다시 시도',()=>save(p))}
+        </>,'',copies.includes('학교 뉴스')&&saved?.id===p.id)
+      }
       case 'backup': case 'resume': {
         const backup=id==='backup'
-        if(!saved) return task(backup?1:0,backup?'예제 작품의 편집용 백업을 만들어요.':'다음 시간에 찾을 별칭을 쓰고 작업을 저장해요.',<>
+        if(!saved) return task(1,backup?'예제 작품의 편집용 백업을 만들어요.':'다음 시간에 찾을 별칭을 쓰고 작업을 저장해요.',<>
           {!backup&&<label>작품 별칭<input maxLength={24} value={name} onChange={e=>rename(e.target.value)}/></label>}
           {action(backup?'편집용 백업':'적용하고 저장',()=>{
             if(!backup&&!name.trim()) return notify('작품 별칭을 먼저 써요.')
@@ -193,11 +241,11 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
             notify('연습 자료함에 저장했어요.')
           })}
         </>)
-        if(!stage) return task(2,'연습 자료함에서 저장한 작품을 열어요.',
+        if(!stage) return task(backup?2:4,'연습 자료함에서 저장한 작품을 열어요.',
           action(saved.name+(backup?' · 백업 불러오기':' · 이어서 만들기'),()=>{
             change({...saved,id:backup?uid():saved.id});advance(1)
           }))
-        return task(2,'열어 본 작품의 자막을 고쳐요.',tools('captions'),'caption-text',
+        return task(backup?2:4,'열어 본 작품의 자막을 고쳐요.',tools('captions'),'caption-text',
           hasCaption&&first.captions[0]?.text!==saved.scenes[0].captions[0].text)
       }
       case 'save':
@@ -225,9 +273,10 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
     element?.focus()
     element?.scrollIntoView({block:'nearest'})
   }
-  return <div className="vg-layout vg-exercise" ref={area}>
+  const full=id==='play'&&stage===1
+  return <div className={'vg-layout vg-exercise'+(full?' vg-full':'')} ref={area}>
     <div>
-      <div className="vg-screen"><Player project={p} playing={playing&&active} onTime={(index,time)=>{
+      <div className="vg-screen"><Player key={run} project={p} playing={playing&&active} onTime={(index,time)=>{
         set(prev=>({...prev,index,time}))
         if(stop.current!==undefined && time>=stop.current) play(false)
       }} onEnd={()=>play(false)} notify={notify}/></div>
@@ -235,7 +284,7 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
         <button aria-label={playing?'멈춤':'재생'} className="primary" onClick={()=>playing?play(false):preview(p.time>=scene.length?0:p.time)}>
           {playing?<Pause size={18}/>:<Play size={18}/>}</button>
         <input data-help="seek" type="range" aria-label="재생 위치" min="0" max={scene.length} step=".1" value={p.time} onChange={e=>seek(+e.currentTarget.value)}/>
-        {p.time.toFixed(1)}초 / {scene.length}초
+        {p.time.toFixed(1)}초 / {+scene.length.toFixed(1)}초
       </div>
       <div className="vg-pair">
         <button className="outline" onClick={()=>review(step)}><ImageIcon size={19}/>화면 보기</button>
@@ -249,7 +298,7 @@ function Exercise({id,active,data,close,retry,review}:Props & {data:Samples}) {
         <h3>{success?'재생해서 결과를 확인해 보세요.':goal}</h3>
         {message&&<p>{message}</p>}
       </section>
-      {success?<button className="primary" onClick={()=>preview(0,undefined,0)}><Play size={18}/>결과 재생</button>
+      {success?<button className="primary" onClick={()=>preview(id==='transition'?3:0,undefined,0)}><Play size={18}/>결과 재생</button>
         :<button className="tint" onClick={locate}><Lightbulb size={18}/>어디를 눌러요?</button>}
       {hint&&!success&&<p>{lessons[id].steps[step]}</p>}
       <div className="vg-panel">

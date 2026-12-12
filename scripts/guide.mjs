@@ -16,6 +16,7 @@ const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/
 try {
   await mkdir(output,{recursive:true})
   await Promise.all([capture(false),capture(true)])
+  entries.sort((a,b)=>a.filename.localeCompare(b.filename,'en'))
   await writeFile(output+'/index.json',JSON.stringify({
     appVersion:info.version,capturedAt:new Date().toISOString(),browser:browser.version(),entries,
   },null,2)+'\n')
@@ -26,8 +27,12 @@ try {
 
 async function capture(portrait){
   const viewport=portrait?{width:800,height:1280}:{width:1280,height:800}
-  const page=await browser.newPage({viewport,locale:'ko-KR',serviceWorkers:'block'})
-  page.setDefaultTimeout(6000)
+  async function freshPage(){
+    const page=await browser.newPage({viewport,locale:'ko-KR',serviceWorkers:'block'})
+    page.setDefaultTimeout(9000)
+    return page
+  }
+  let page=await freshPage()
   const item=(name,i=0)=>page.locator('[data-help="'+name+'"]:visible').nth(i)
   const button=(name)=>page.getByRole('button',{name,exact:true})
   const click=key=>item(key).click()
@@ -56,7 +61,7 @@ async function capture(portrait){
     await page.evaluate(()=>document.fonts.ready)
     // Let the editor decode its image or seek the sample video.
     await page.waitForTimeout(180)
-    const box=await target.evaluate((el,number)=>{
+    await target.evaluate((el,number)=>{
       const {x,y,width,height}=el.getBoundingClientRect()
       if(x<0||y<0||x+width>innerWidth+1||y+height>innerHeight+1) throw Error('Target outside viewport')
       const root=el.closest('dialog')||document.body
@@ -72,11 +77,10 @@ async function capture(portrait){
         font-size:22px;font-weight:850;background:#ffbb19;color:#182748`
       ring.append(label)
       root.append(ring)
-      return {x,y,width,height}
     },step)
     await page.screenshot({path:output+'/'+filename,type:'jpeg',quality:84,animations:'disabled'})
     await page.locator('#guide-marker').evaluate(el=>el.remove())
-    entries.push({topic,step,filename,viewport,box})
+    entries.push({topic,step,filename,viewport})
   }
 
   await home()
@@ -135,6 +139,12 @@ async function capture(portrait){
   await shot('captions',2,'captions')
   await click('captions')
   await shot('captions',3,'caption-text')
+  await click('add-caption')
+  await item('caption-text').fill('끝까지 힘내!')
+  await shot('overlap',1,'caption-text')
+  await shot('overlap',2,button('빈 곳으로 옮기기'))
+  await press('빈 곳으로 옮기기')
+  await shot('overlap',3,button('가운데'))
   await shot('script',1,'script')
   await click('script')
   await item('script-text').fill('두근두근 이어달리기\n끝까지 힘내자!')
@@ -176,15 +186,21 @@ async function capture(portrait){
   await shot('save',2,page.getByLabel('발표용 파일 이름'))
   await shot('save',3,button('영상 만들기'))
   await press('계속 편집')
-  await shot('resume',1,'finish')
+  await shot('resume',1,'rename')
+  await click('rename')
+  const alias=page.getByLabel('작품 별칭',{exact:true})
+  await alias.fill('운동장 소식')
+  await shot('resume',2,alias)
+  await press('적용')
+  await shot('resume',3,'finish')
   await shot('backup',1,'finish')
   await click('finish')
-  await shot('resume',2,button('적용하고 저장'))
+  await shot('resume',4,button('적용하고 저장'))
   await press('적용하고 저장')
   await button('처음 화면으로').waitFor()
   await shot('backup',2,'backup')
   await press('처음 화면으로')
-  await shot('resume',3,'resume')
+  await shot('resume',5,'resume')
   await shot('backup',3,'restore')
 
   await home()
@@ -198,5 +214,31 @@ async function capture(portrait){
   await shot('camera',2,'news-main')
   await click('news-desk')
   await shot('camera',3,page.getByLabel('책상 높이'))
+  await click('save')
+  const missing=page.getByRole('button',{name:/출처 없음/}).first()
+  await shot('check',1,missing)
+  await missing.click()
+  await shot('check',2,'news-details')
+  await click('news-details')
+  await item('news-source').fill('우리 모둠이 찍음')
+  await item('news-date').fill('2026. 10. 12.')
+  await shot('check',3,'news-source')
+  await home()
+  await click('resume')
+  const aliasDelete=page.getByRole('dialog',{name:'이어서 만들기'}).getByRole('button',{name:'운동장 소식 삭제'})
+  await shot('cleanup',1,aliasDelete)
+  await aliasDelete.click()
+  await shot('cleanup',2,button('취소'))
+  await press('취소')
+  await page.close()
+  page=await freshPage()
+  await home()
+  await item('relay').waitFor()
+
+  // Force a real IndexedDB write failure in this isolated browser profile.
+  const session=await page.context().newCDPSession(page)
+  await session.send('Storage.overrideQuotaForOrigin',{origin:new URL(base).origin,quotaSize:1})
+  await click('relay')
+  await shot('cleanup',3,button('다시 시도'))
   await page.close()
 }

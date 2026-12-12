@@ -42,3 +42,11 @@
   .vr-guide>header{padding:10px 0}
   .vr-guide>header button{padding:0 8px}
 }
+.vr-guide:has(.vg-full):not(:has([hidden] .vg-full)){width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+.vg-full{grid-template-columns:1fr;gap:8px}
+.vg-full .vg-screen{width:min(100%,calc((100dvh - 290px)*16/9));margin:auto}
+.vg-full .vg-transport{margin-block:4px}
+.vg-full .vg-pair,.vg-full .vg-back{display:none}
+.vg-full .vg-instructions{grid-template-columns:1fr auto;align-items:center}
+.vg-full .vg-panel{display:flex;justify-content:center;grid-column:1/-1}
+@media(max-height:570px){.vg-full .vg-screen{width:65%}}

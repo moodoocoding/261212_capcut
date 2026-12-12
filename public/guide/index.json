@@ -1,1116 +1,15 @@
 {
   "appVersion": "0.1.0",
-  "capturedAt": "2026-12-12T06:55:38.841Z",
+  "capturedAt": "2026-12-12T07:01:52.064Z",
   "browser": "156.0.8078.79",
   "entries": [
     {
-      "topic": "start",
+      "topic": "backup",
       "step": 1,
-      "filename": "start-1-p.jpg",
+      "filename": "backup-1-p.jpg",
       "viewport": {
         "width": 800,
         "height": 1280
-      },
-      "box": {
-        "x": 24,
-        "y": 185.90625,
-        "width": 369,
-        "height": 242
-      }
-    },
-    {
-      "topic": "start",
-      "step": 1,
-      "filename": "start-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 70.40625,
-        "y": 167.328125,
-        "width": 558.59375,
-        "height": 209.5
-      }
-    },
-    {
-      "topic": "start",
-      "step": 2,
-      "filename": "start-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 170,
-        "y": 582.390625,
-        "width": 460,
-        "height": 58
-      }
-    },
-    {
-      "topic": "start",
-      "step": 2,
-      "filename": "start-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 410,
-        "y": 342.390625,
-        "width": 460,
-        "height": 58
-      }
-    },
-    {
-      "topic": "start",
-      "step": 3,
-      "filename": "start-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 30,
-        "y": 523.875,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "start",
-      "step": 3,
-      "filename": "start-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 54,
-        "y": 515,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "cut",
-      "step": 1,
-      "filename": "cut-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 193.15625,
-        "y": 523.875,
-        "width": 446.9375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "cut",
-      "step": 1,
-      "filename": "cut-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 217.15625,
-        "y": 515,
-        "width": 446.109375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "cut",
-      "step": 2,
-      "filename": "cut-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 984.65625,
-        "width": 290,
-        "height": 48
-      }
-    },
-    {
-      "topic": "cut",
-      "step": 2,
-      "filename": "cut-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 281.375,
-        "width": 162.734375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "cut",
-      "step": 3,
-      "filename": "cut-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 113,
-        "y": 1161.65625,
-        "width": 654,
-        "height": 48
-      }
-    },
-    {
-      "topic": "cut",
-      "step": 3,
-      "filename": "cut-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 917.765625,
-        "y": 458.375,
-        "width": 305.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "cut",
-      "step": 4,
-      "filename": "cut-4-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 30,
-        "y": 523.875,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "cut",
-      "step": 4,
-      "filename": "cut-4.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 54,
-        "y": 515,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "split",
-      "step": 1,
-      "filename": "split-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 512.375,
-        "width": 385.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "split",
-      "step": 1,
-      "filename": "split-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 1220.65625,
-        "width": 734,
-        "height": 48
-      }
-    },
-    {
-      "topic": "split",
-      "step": 2,
-      "filename": "split-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 1155.765625,
-        "y": 588.59375,
-        "width": 66.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "split",
-      "step": 2,
-      "filename": "split-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 703.765625,
-        "y": 597.875,
-        "width": 66.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "split",
-      "step": 3,
-      "filename": "split-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 892.453125,
-        "y": 8,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "split",
-      "step": 3,
-      "filename": "split-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 472.4375,
-        "y": 12,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "media",
-      "step": 1,
-      "filename": "media-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 813.3125,
-        "y": 644.59375,
-        "width": 115,
-        "height": 85.59375
-      }
-    },
-    {
-      "topic": "media",
-      "step": 2,
-      "filename": "media-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 410,
-        "y": 342.390625,
-        "width": 460,
-        "height": 58
-      }
-    },
-    {
-      "topic": "media",
-      "step": 1,
-      "filename": "media-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 565.1875,
-        "y": 653.875,
-        "width": 80,
-        "height": 104
-      }
-    },
-    {
-      "topic": "media",
-      "step": 3,
-      "filename": "media-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 788.328125,
-        "y": 644.59375,
-        "width": 297.671875,
-        "height": 85.59375
-      }
-    },
-    {
-      "topic": "media",
-      "step": 2,
-      "filename": "media-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 170,
-        "y": 582.390625,
-        "width": 460,
-        "height": 58
-      }
-    },
-    {
-      "topic": "order",
-      "step": 1,
-      "filename": "order-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 788.328125,
-        "y": 644.59375,
-        "width": 297.671875,
-        "height": 85.59375
-      }
-    },
-    {
-      "topic": "media",
-      "step": 3,
-      "filename": "media-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 498.328125,
-        "y": 653.875,
-        "width": 177.671875,
-        "height": 104
-      }
-    },
-    {
-      "topic": "order",
-      "step": 2,
-      "filename": "order-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 986.6875,
-        "y": 588.59375,
-        "width": 78.84375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "order",
-      "step": 1,
-      "filename": "order-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 498.328125,
-        "y": 653.875,
-        "width": 177.671875,
-        "height": 104
-      }
-    },
-    {
-      "topic": "order",
-      "step": 3,
-      "filename": "order-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 898.765625,
-        "y": 213.984375,
-        "width": 263.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "order",
-      "step": 2,
-      "filename": "order-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 534.6875,
-        "y": 597.875,
-        "width": 78.84375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "order",
-      "step": 3,
-      "filename": "order-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 94,
-        "y": 917.265625,
-        "width": 612,
-        "height": 48
-      }
-    },
-    {
-      "topic": "captions",
-      "step": 1,
-      "filename": "captions-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 335,
-        "y": 644.59375,
-        "width": 207,
-        "height": 85.59375
-      }
-    },
-    {
-      "topic": "captions",
-      "step": 2,
-      "filename": "captions-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 934.8125,
-        "y": 91.59375,
-        "width": 94.0625,
-        "height": 59
-      }
-    },
-    {
-      "topic": "captions",
-      "step": 1,
-      "filename": "captions-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 208.75,
-        "y": 653.875,
-        "width": 119.75,
-        "height": 104
-      }
-    },
-    {
-      "topic": "captions",
-      "step": 3,
-      "filename": "captions-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 203.984375,
-        "width": 385.234375,
-        "height": 67.4375
-      }
-    },
-    {
-      "topic": "captions",
-      "step": 2,
-      "filename": "captions-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 217.25,
-        "y": 801.875,
-        "width": 181.25,
-        "height": 52
-      }
-    },
-    {
-      "topic": "script",
-      "step": 1,
-      "filename": "script-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 1011.21875,
-        "y": 442.59375,
-        "width": 211.78125,
-        "height": 48
-      }
-    },
-    {
-      "topic": "captions",
-      "step": 3,
-      "filename": "captions-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 907.265625,
-        "width": 358,
-        "height": 67.4375
-      }
-    },
-    {
-      "topic": "script",
-      "step": 2,
-      "filename": "script-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 203.984375,
-        "width": 385.234375,
-        "height": 112.875
-      }
-    },
-    {
-      "topic": "script",
-      "step": 1,
-      "filename": "script-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 359.40625,
-        "y": 1135.09375,
-        "width": 407.59375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "script",
-      "step": 3,
-      "filename": "script-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 174.59375,
-        "width": 385.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "script",
-      "step": 2,
-      "filename": "script-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 907.265625,
-        "width": 734,
-        "height": 112.875
-      }
-    },
-    {
-      "topic": "transition",
-      "step": 1,
-      "filename": "transition-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 275,
-        "y": 654.390625,
-        "width": 55,
-        "height": 66
-      }
-    },
-    {
-      "topic": "script",
-      "step": 3,
-      "filename": "script-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 877.875,
-        "width": 734,
-        "height": 48
-      }
-    },
-    {
-      "topic": "transition",
-      "step": 2,
-      "filename": "transition-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 642.015625,
-        "y": 525.265625,
-        "width": 227.984375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "transition",
-      "step": 1,
-      "filename": "transition-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 157.75,
-        "y": 672.875,
-        "width": 48,
-        "height": 66
-      }
-    },
-    {
-      "topic": "transition",
-      "step": 3,
-      "filename": "transition-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 673.15625,
-        "y": 593.265625,
-        "width": 196.84375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "transition",
-      "step": 2,
-      "filename": "transition-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 402.015625,
-        "y": 765.265625,
-        "width": 227.984375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "transition",
-      "step": 3,
-      "filename": "transition-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 433.15625,
-        "y": 833.265625,
-        "width": 196.84375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "title",
-      "step": 1,
-      "filename": "title-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 461.765625,
-        "width": 188.609375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "title",
-      "step": 2,
-      "filename": "title-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 203.984375,
-        "width": 385.234375,
-        "height": 67.4375
-      }
-    },
-    {
-      "topic": "title",
-      "step": 3,
-      "filename": "title-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 986.6875,
-        "y": 588.59375,
-        "width": 78.84375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "title",
-      "step": 1,
-      "filename": "title-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 1165.046875,
-        "width": 363,
-        "height": 48
-      }
-    },
-    {
-      "topic": "title",
-      "step": 2,
-      "filename": "title-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 907.265625,
-        "width": 734,
-        "height": 67.4375
-      }
-    },
-    {
-      "topic": "title",
-      "step": 3,
-      "filename": "title-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 534.6875,
-        "y": 597.875,
-        "width": 78.84375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "sound",
-      "step": 1,
-      "filename": "sound-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 1031.875,
-        "y": 91.59375,
-        "width": 94.0625,
-        "height": 59
-      }
-    },
-    {
-      "topic": "sound",
-      "step": 2,
-      "filename": "sound-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 451.359375,
-        "width": 385.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "sound",
-      "step": 3,
-      "filename": "sound-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 209.984375,
-        "width": 264.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "sound",
-      "step": 1,
-      "filename": "sound-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 401.5,
-        "y": 801.875,
-        "width": 181.25,
-        "height": 52
-      }
-    },
-    {
-      "topic": "play",
-      "step": 1,
-      "filename": "play-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 745.171875,
-        "y": 515,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "sound",
-      "step": 2,
-      "filename": "sound-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 1154.640625,
-        "width": 734,
-        "height": 48
-      }
-    },
-    {
-      "topic": "play",
-      "step": 2,
-      "filename": "play-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 13,
-        "y": 736,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "sound",
-      "step": 3,
-      "filename": "sound-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 913.265625,
-        "width": 613,
-        "height": 48
-      }
-    },
-    {
-      "topic": "play",
-      "step": 3,
-      "filename": "play-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 1162.25,
-        "y": 736,
-        "width": 104.75,
-        "height": 48
-      }
-    },
-    {
-      "topic": "play",
-      "step": 1,
-      "filename": "play-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 722,
-        "y": 523.875,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "save",
-      "step": 1,
-      "filename": "save-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 1131.421875,
-        "y": 8,
-        "width": 122.96875,
-        "height": 48
-      }
-    },
-    {
-      "topic": "play",
-      "step": 2,
-      "filename": "play-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 13,
-        "y": 841,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "save",
-      "step": 2,
-      "filename": "save-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 410,
-        "y": 256.046875,
-        "width": 460,
-        "height": 48
-      }
-    },
-    {
-      "topic": "play",
-      "step": 3,
-      "filename": "play-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 682.25,
-        "y": 841,
-        "width": 104.75,
-        "height": 48
-      }
-    },
-    {
-      "topic": "save",
-      "step": 3,
-      "filename": "save-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 626.265625,
-        "y": 579.125,
-        "width": 243.734375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "save",
-      "step": 1,
-      "filename": "save-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 678.71875,
-        "y": 12,
-        "width": 109.28125,
-        "height": 48
-      }
-    },
-    {
-      "topic": "resume",
-      "step": 1,
-      "filename": "resume-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 25.59375,
-        "y": 8,
-        "width": 135.421875,
-        "height": 48
-      }
-    },
-    {
-      "topic": "save",
-      "step": 2,
-      "filename": "save-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 170,
-        "y": 496.046875,
-        "width": 460,
-        "height": 48
       }
     },
     {
@@ -1120,132 +19,6 @@
       "viewport": {
         "width": 1280,
         "height": 800
-      },
-      "box": {
-        "x": 25.59375,
-        "y": 8,
-        "width": 135.421875,
-        "height": 48
-      }
-    },
-    {
-      "topic": "save",
-      "step": 3,
-      "filename": "save-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 386.265625,
-        "y": 819.125,
-        "width": 243.734375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "resume",
-      "step": 2,
-      "filename": "resume-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 632.015625,
-        "y": 530.1875,
-        "width": 237.984375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "resume",
-      "step": 1,
-      "filename": "resume-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 12,
-        "y": 12,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "backup",
-      "step": 2,
-      "filename": "backup-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 426,
-        "y": 466.078125,
-        "width": 232.078125,
-        "height": 48
-      }
-    },
-    {
-      "topic": "backup",
-      "step": 1,
-      "filename": "backup-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 12,
-        "y": 12,
-        "width": 48,
-        "height": 48
-      }
-    },
-    {
-      "topic": "resume",
-      "step": 3,
-      "filename": "resume-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 70.40625,
-        "y": 400.828125,
-        "width": 164.390625,
-        "height": 48
-      }
-    },
-    {
-      "topic": "resume",
-      "step": 2,
-      "filename": "resume-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 392.015625,
-        "y": 770.1875,
-        "width": 237.984375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "backup",
-      "step": 3,
-      "filename": "backup-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 749.890625,
-        "y": 739.921875,
-        "width": 102.8125,
-        "height": 48
       }
     },
     {
@@ -1255,57 +28,15 @@
       "viewport": {
         "width": 800,
         "height": 1280
-      },
-      "box": {
-        "x": 186,
-        "y": 706.078125,
-        "width": 232.078125,
-        "height": 48
       }
     },
     {
-      "topic": "news",
-      "step": 1,
-      "filename": "news-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 651,
-        "y": 167.328125,
-        "width": 558.59375,
-        "height": 209.5
-      }
-    },
-    {
-      "topic": "resume",
-      "step": 3,
-      "filename": "resume-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 24,
-        "y": 466.296875,
-        "width": 164.390625,
-        "height": 48
-      }
-    },
-    {
-      "topic": "news",
+      "topic": "backup",
       "step": 2,
-      "filename": "news-2.jpg",
+      "filename": "backup-2.jpg",
       "viewport": {
         "width": 1280,
         "height": 800
-      },
-      "box": {
-        "x": 240,
-        "y": 355.046875,
-        "width": 260,
-        "height": 186.6875
       }
     },
     {
@@ -1315,117 +46,15 @@
       "viewport": {
         "width": 800,
         "height": 1280
-      },
-      "box": {
-        "x": 509.890625,
-        "y": 732.3125,
-        "width": 102.8125,
-        "height": 48
       }
     },
     {
-      "topic": "news",
-      "step": 1,
-      "filename": "news-1-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 407,
-        "y": 185.90625,
-        "width": 369,
-        "height": 242
-      }
-    },
-    {
-      "topic": "news",
+      "topic": "backup",
       "step": 3,
-      "filename": "news-3.jpg",
+      "filename": "backup-3.jpg",
       "viewport": {
         "width": 1280,
         "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 203.78125,
-        "width": 385.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "camera",
-      "step": 1,
-      "filename": "camera-1.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 511.90625,
-        "width": 385.234375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "news",
-      "step": 2,
-      "filename": "news-2-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 49,
-        "y": 604.25,
-        "width": 227.328125,
-        "height": 168.296875
-      }
-    },
-    {
-      "topic": "camera",
-      "step": 2,
-      "filename": "camera-2.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 450.90625,
-        "width": 188.109375,
-        "height": 48
-      }
-    },
-    {
-      "topic": "news",
-      "step": 3,
-      "filename": "news-3-p.jpg",
-      "viewport": {
-        "width": 800,
-        "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 907.0625,
-        "width": 734,
-        "height": 48
-      }
-    },
-    {
-      "topic": "camera",
-      "step": 3,
-      "filename": "camera-3.jpg",
-      "viewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "box": {
-        "x": 837.765625,
-        "y": 480.59375,
-        "width": 385.234375,
-        "height": 48
       }
     },
     {
@@ -1435,12 +64,15 @@
       "viewport": {
         "width": 800,
         "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 1226.1875,
-        "width": 734,
-        "height": 48
+      }
+    },
+    {
+      "topic": "camera",
+      "step": 1,
+      "filename": "camera-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
       }
     },
     {
@@ -1450,12 +82,15 @@
       "viewport": {
         "width": 800,
         "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 1165.1875,
-        "width": 362.5,
-        "height": 48
+      }
+    },
+    {
+      "topic": "camera",
+      "step": 2,
+      "filename": "camera-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
       }
     },
     {
@@ -1465,12 +100,987 @@
       "viewport": {
         "width": 800,
         "height": 1280
-      },
-      "box": {
-        "x": 33,
-        "y": 1109.125,
-        "width": 734,
-        "height": 48
+      }
+    },
+    {
+      "topic": "camera",
+      "step": 3,
+      "filename": "camera-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "captions",
+      "step": 1,
+      "filename": "captions-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "captions",
+      "step": 1,
+      "filename": "captions-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "captions",
+      "step": 2,
+      "filename": "captions-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "captions",
+      "step": 2,
+      "filename": "captions-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "captions",
+      "step": 3,
+      "filename": "captions-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "captions",
+      "step": 3,
+      "filename": "captions-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "check",
+      "step": 1,
+      "filename": "check-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "check",
+      "step": 1,
+      "filename": "check-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "check",
+      "step": 2,
+      "filename": "check-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "check",
+      "step": 2,
+      "filename": "check-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "check",
+      "step": 3,
+      "filename": "check-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "check",
+      "step": 3,
+      "filename": "check-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "cleanup",
+      "step": 1,
+      "filename": "cleanup-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "cleanup",
+      "step": 1,
+      "filename": "cleanup-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "cleanup",
+      "step": 2,
+      "filename": "cleanup-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "cleanup",
+      "step": 2,
+      "filename": "cleanup-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "cleanup",
+      "step": 3,
+      "filename": "cleanup-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "cleanup",
+      "step": 3,
+      "filename": "cleanup-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "cut",
+      "step": 1,
+      "filename": "cut-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "cut",
+      "step": 1,
+      "filename": "cut-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "cut",
+      "step": 2,
+      "filename": "cut-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "cut",
+      "step": 2,
+      "filename": "cut-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "cut",
+      "step": 3,
+      "filename": "cut-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "cut",
+      "step": 3,
+      "filename": "cut-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "cut",
+      "step": 4,
+      "filename": "cut-4-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "cut",
+      "step": 4,
+      "filename": "cut-4.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "media",
+      "step": 1,
+      "filename": "media-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "media",
+      "step": 1,
+      "filename": "media-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "media",
+      "step": 2,
+      "filename": "media-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "media",
+      "step": 2,
+      "filename": "media-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "media",
+      "step": 3,
+      "filename": "media-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "media",
+      "step": 3,
+      "filename": "media-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "news",
+      "step": 1,
+      "filename": "news-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "news",
+      "step": 1,
+      "filename": "news-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "news",
+      "step": 2,
+      "filename": "news-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "news",
+      "step": 2,
+      "filename": "news-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "news",
+      "step": 3,
+      "filename": "news-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "news",
+      "step": 3,
+      "filename": "news-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "order",
+      "step": 1,
+      "filename": "order-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "order",
+      "step": 1,
+      "filename": "order-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "order",
+      "step": 2,
+      "filename": "order-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "order",
+      "step": 2,
+      "filename": "order-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "order",
+      "step": 3,
+      "filename": "order-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "order",
+      "step": 3,
+      "filename": "order-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "overlap",
+      "step": 1,
+      "filename": "overlap-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "overlap",
+      "step": 1,
+      "filename": "overlap-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "overlap",
+      "step": 2,
+      "filename": "overlap-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "overlap",
+      "step": 2,
+      "filename": "overlap-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "overlap",
+      "step": 3,
+      "filename": "overlap-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "overlap",
+      "step": 3,
+      "filename": "overlap-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "play",
+      "step": 1,
+      "filename": "play-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "play",
+      "step": 1,
+      "filename": "play-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "play",
+      "step": 2,
+      "filename": "play-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "play",
+      "step": 2,
+      "filename": "play-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "play",
+      "step": 3,
+      "filename": "play-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "play",
+      "step": 3,
+      "filename": "play-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 1,
+      "filename": "resume-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 1,
+      "filename": "resume-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 2,
+      "filename": "resume-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 2,
+      "filename": "resume-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 3,
+      "filename": "resume-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 3,
+      "filename": "resume-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 4,
+      "filename": "resume-4-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 4,
+      "filename": "resume-4.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 5,
+      "filename": "resume-5-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "resume",
+      "step": 5,
+      "filename": "resume-5.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "save",
+      "step": 1,
+      "filename": "save-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "save",
+      "step": 1,
+      "filename": "save-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "save",
+      "step": 2,
+      "filename": "save-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "save",
+      "step": 2,
+      "filename": "save-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "save",
+      "step": 3,
+      "filename": "save-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "save",
+      "step": 3,
+      "filename": "save-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "script",
+      "step": 1,
+      "filename": "script-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "script",
+      "step": 1,
+      "filename": "script-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "script",
+      "step": 2,
+      "filename": "script-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "script",
+      "step": 2,
+      "filename": "script-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "script",
+      "step": 3,
+      "filename": "script-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "script",
+      "step": 3,
+      "filename": "script-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 1,
+      "filename": "sound-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 1,
+      "filename": "sound-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 2,
+      "filename": "sound-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 2,
+      "filename": "sound-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 3,
+      "filename": "sound-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "sound",
+      "step": 3,
+      "filename": "sound-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "split",
+      "step": 1,
+      "filename": "split-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "split",
+      "step": 1,
+      "filename": "split-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "split",
+      "step": 2,
+      "filename": "split-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "split",
+      "step": 2,
+      "filename": "split-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "split",
+      "step": 3,
+      "filename": "split-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "split",
+      "step": 3,
+      "filename": "split-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "start",
+      "step": 1,
+      "filename": "start-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "start",
+      "step": 1,
+      "filename": "start-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "start",
+      "step": 2,
+      "filename": "start-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "start",
+      "step": 2,
+      "filename": "start-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "start",
+      "step": 3,
+      "filename": "start-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "start",
+      "step": 3,
+      "filename": "start-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "title",
+      "step": 1,
+      "filename": "title-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "title",
+      "step": 1,
+      "filename": "title-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "title",
+      "step": 2,
+      "filename": "title-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "title",
+      "step": 2,
+      "filename": "title-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "title",
+      "step": 3,
+      "filename": "title-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "title",
+      "step": 3,
+      "filename": "title-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "transition",
+      "step": 1,
+      "filename": "transition-1-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "transition",
+      "step": 1,
+      "filename": "transition-1.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "transition",
+      "step": 2,
+      "filename": "transition-2-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "transition",
+      "step": 2,
+      "filename": "transition-2.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    {
+      "topic": "transition",
+      "step": 3,
+      "filename": "transition-3-p.jpg",
+      "viewport": {
+        "width": 800,
+        "height": 1280
+      }
+    },
+    {
+      "topic": "transition",
+      "step": 3,
+      "filename": "transition-3.jpg",
+      "viewport": {
+        "width": 1280,
+        "height": 800
       }
     }
   ]

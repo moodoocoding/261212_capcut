@@ -1,8 +1,8 @@
-import { ArrowLeftRight, BookOpen, Captions, Clapperboard, Files, Film, Images, Mic, MonitorPlay, Newspaper, Radio, Save, Scissors, Split, Text, Video, type LucideIcon } from 'lucide-react'
+import { Trash2, ArrowLeftRight, BookOpen, Captions, Clapperboard, Files, Film, Images, Mic, MonitorPlay, Newspaper, Radio, Save, Scissors, Split, Text, Video, type LucideIcon } from 'lucide-react'
 import type {Topic} from './types'
 
 type Lesson = {name:string; wish:string; icon:LucideIcon; steps:string[]}
-export type LessonId = Topic | 'script' | 'title' | 'split' | 'play'
+export type LessonId = Topic | 'script' | 'title' | 'split' | 'play' | 'overlap' | 'check' | 'cleanup'
 export const lessons:Record<LessonId, Lesson> = {
   start:{name:'자유 편집', wish:'첫 작품을 만들고 싶어요', icon:Clapperboard, steps:[
     '처음 화면에서 ‘자유 편집’을 눌러요.',
@@ -50,6 +50,11 @@ export const lessons:Record<LessonId, Lesson> = {
     '‘자막’을 눌러 자막 도구를 열어요.',
     '자막 내용을 쓰고 미리보기에서 글을 확인해요.',
   ]},
+  overlap:{name:'겹친 자막', wish:'두 자막이 모두 보이게 하고 싶어요', icon:Captions, steps:[
+    '동시에 나오는 두 자막의 위치가 같으면 글이 겹쳐요.',
+    '겹침 안내에서 ‘빈 곳으로 옮기기’를 눌러요.',
+    '자막 위치를 직접 골라도 돼요. 두 문장이 모두 보이는지 확인해요.',
+  ]},
   script:{name:'대본 자막', wish:'대본을 여러 자막으로 나누고 싶어요', icon:BookOpen, steps:[
     '‘자막’에서 ‘대본으로 만들기’를 눌러요.',
     '문장마다 줄을 바꿔서 써요.',
@@ -71,14 +76,26 @@ export const lessons:Record<LessonId, Lesson> = {
     '얼굴을 가리지 않도록 책상 위치를 맞춰요.',
   ]},
   resume:{name:'작업 저장', wish:'다음 수업에 이어서 만들고 싶어요', icon:Save, steps:[
+    '편집기 위쪽에서 작품 별칭을 눌러요.',
+    '다음 시간에 알아볼 수 있는 별칭을 쓰고 ‘적용’을 눌러요.',
     '‘오늘은 여기까지’를 눌러요.',
-    '다시 찾기 쉬운 별칭을 쓰고 저장해요.',
+    '‘적용하고 저장’을 누르고 저장 완료를 확인해요.',
     '저장이 끝나면 처음 화면에서 ‘이어서 만들기’를 눌러요.',
+  ]},
+  cleanup:{name:'저장 실패와 정리', wish:'저장 공간이 부족해요', icon:Trash2, steps:[
+    '저장할 공간이 부족하면 선생님과 함께 필요 없는 사본만 골라요.',
+    '지울 작품의 별칭을 확인해요. 내 사본이 아니면 ‘취소’를 눌러요.',
+    '공간을 확보하면 저장에 실패한 작품에서 ‘다시 시도’를 눌러요.',
   ]},
   backup:{name:'편집용 백업', wish:'다른 기기에서도 고치고 싶어요', icon:Files, steps:[
     '‘오늘은 여기까지’를 누르고 작업을 저장해요.',
     '‘편집용 백업’으로 원본과 편집 내용을 한 파일에 담아요.',
     '다른 기기에서 백업을 불러오면 새 작품이 열려요.',
+  ]},
+  check:{name:'발표 전 점검', wish:'사진 허락과 출처를 확인하고 싶어요', icon:Newspaper, steps:[
+    '‘영상 저장’에서 출처가 빠진 장면의 ‘고치기’를 눌러요.',
+    '허락받은 자료로 바꾸고 ‘로고·장소·출처·날짜’를 열어요.',
+    '사진을 어디서 구했고 언제 찍었는지 적어요.',
   ]},
   save:{name:'영상 저장', wish:'발표할 영상 파일을 만들고 싶어요', icon:Video, steps:[
     '위에서 ‘영상 저장’을 눌러요.',
