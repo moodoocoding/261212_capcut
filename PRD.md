@@ -29,7 +29,7 @@
 
 > **초판 통과 기준**  처음 쓰는 학생이 앱 안의 안내만으로 편집과 복구, 다음 차시 수정과 파일 저장을 해낸다. 목표치는 제안이며 실제 앱 화면 캡처와 학생 검증은 개발 후 진행한다.
 
-**주요 항목**  따라 하기 4.1~4.4절 · 뉴스 7절 · 작품 보호 9.1절 · 기기 검증 10.1절 · 도입 판정 12~12.3절
+**주요 항목**  따라 하기 4절 · 뉴스 7절 · 복구 9.1절 · 영상 처리 10.1절 · 검수 12절 · 개발 언어 13.1절
 
 ## 2. 교과 활동에서 도출한 요구
 
@@ -527,6 +527,26 @@
 
 **후속 후보**  배경 음악과 독립 음량 조절, 대본을 보며 촬영하기, 화살표·관찰 표시, 얼굴 가리기를 순차 검토한다. 학급 갤러리와 여러 기기의 동시 편집은 계정·저장·공유 정책이 필요한 별도 범위다.
 
+## 13.1. 개발 언어 제안과 Vercel 배포
+
+**추천안**  TypeScript로 편집기와 작업 저장을 개발하고 React로 터치 화면을 구성한다. Vite로 빌드해 Vercel에 배포한다. 영상 처리는 태블릿 안에서 수행한다. Rust는 기기에서 느린 구간을 측정한 뒤 선택할 수 있는 후보로 둔다.
+
+| 영역 | 첫 검증에 쓸 기술 | 적용 방법과 판단 근거 |
+| --- | --- | --- |
+| 편집 화면 | TypeScript · React | 한글 입력과 손가락 조작을 구현한다. 편집기와 따라 하기에 같은 도구를 쓰고 연습 데이터만 분리한다. |
+| 편집 정보 | TypeScript | 원본 구간·자막·녹음·전환을 하나의 시간 기준으로 관리한다. 재생과 저장이 같은 정보를 읽고 매 프레임마다 도구 화면을 갱신하지 않는다. |
+| 영상과 소리 | WebCodecs · Web Worker · Canvas | 가능한 작업은 별도 스레드에서 처리한다. 영상·소리를 MP4로 묶는 처리는 별도 검증한다. 지원되지 않는 조합은 10.1절을 따른다. |
+| 작품 보관 | IndexedDB · OPFS | 편집 정보와 큰 미디어 사본을 분리한다. 기기별 지원 여부와 실제 쓰기를 확인하고 정상본 보존·용량 부족·복원을 검증한다. |
+| 계산 최적화 | Rust → WebAssembly | 예를 들어 긴 녹음의 파형 계산이나 배경 합성 연산이 느리면 해당 부분만 비교한다. Rust를 사용해도 브라우저의 코덱 지원은 별도로 확인해야 한다. |
+
+### Rust를 도입할 때의 비교 방법
+
+1280×720 화면에서 한 점을 4바이트로 표현하면 한 장은 약 3.5MiB다. 매초 30장을 한 번씩 통째로 복사하면 초당 약 105MiB를 옮긴다. 이는 복사할 때의 계산 예다. 실제로는 복사 횟수를 줄이고 화면·소리 데이터를 넘기는 비용까지 함께 잰다.
+
+**검증 제안**  S6 Lite에서 같은 60초 작품으로 기본 방식과 Rust 모듈을 쓴 방식을 각각 세 번 시험한다. 첫 실행 대기, 터치 지연, 저장 시간, 최대 메모리와 소리 오차를 기록한다. 목표를 놓친 항목이 개선되고 다른 필수 기준도 충족될 때 도입한다.
+
+> **배포 방침**  GitHub의 main 브랜치에 소스와 문서를 관리한다. 개발 후 Vercel에서 Vite의 dist 폴더를 배포한다. 학생에게는 로그인 없이 열리는 고정 운영 주소를 제공한다. 미리보기 주소와 운영 주소는 저장소가 다를 수 있다. 오프라인 실행과 업데이트는 별도로 시험한다.
+
 ## 14. 근거 자료와 검토 기록
 
 앞서 정리한 ‘초등 영상편집기 수업자료 조사’와 ‘수업자료 근거표’를 바탕으로 작성했다. 근거표에는 세 교과 성취기준 112개, 단원표 64개 항목, 활동 22건과 기능 후보 21건이 있다. 아래 번호는 근거표의 ‘출처’ 시트와 같다.
@@ -549,6 +569,7 @@
 | 기1~3 | 음성 처리 위치 확인, 실제 파일 저장 시험, 브라우저 저장 한도와 데이터 정리 | [음성 인식](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition) · [녹화 지원](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder/isTypeSupported_static) · [저장 공간](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) |
 | 기4~6 | 실제 파일 제작, 저장 가능 공간 추정, 브라우저의 장기 보관 요청 | [WebCodecs](https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API) · [용량 추정](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/estimate) · [보관 요청](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) |
 | 기7~8 | 브라우저 저장소의 공유 범위, 오프라인 앱의 새 버전 전환 | [동일 출처 정책](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy) · [서비스 워커](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers) |
+| 기9~12 | 개발 언어와 배포 방식, 브라우저 내부 파일 저장과 프레임 복사 | [Vite 배포](https://vite.dev/guide/static-deploy.html#vercel) · [Rust와 Wasm](https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Rust_to_Wasm) · [OPFS](https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system) · [프레임 복사](https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/copyTo) |
 
 **검토 상태**  국어 차시와 과학 활동은 공개 교사 자료 기준이다. 교육부·출판사 원문 접근이 제한되어 학교 채택본의 판본과 해당 쪽은 추가 확인 대상이다. 실기 결과와 교실 관찰 기록은 검증 후 버전별로 반영한다.
 
