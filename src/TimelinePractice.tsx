@@ -40,6 +40,7 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
   const area=useRef<HTMLDivElement>(null)
   const head=useRef<((at:number)=>void)|null>(null)
   const until=useRef<number>(Infinity)
+  const watching=useRef(false)
   useEffect(()=>{if(!active) play(false)},[active])
   const {index,scenes}=p
   const total=duration(p)
@@ -58,6 +59,7 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
     go(pos.index,pos.time)
   }
   function preview(from:number,to=Infinity) {
+    watching.current=id==='timing' && step===3 && from<=5 && to>=8
     until.current=to
     const pos=locate(p,from)
     session.go(pos.index,pos.time)
@@ -65,11 +67,16 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
     if(playing) restart(n=>n+1)
     play(true)
   }
+  function resetPlayback(){
+    watching.current=false
+    if(id==='timing') record(prev=>({...prev,played:false}))
+  }
   function edit(next:Project){
     try{
       play(false)
       notify('')
       session.edit(next)
+      resetPlayback()
       const changed=session.project
       show(changed)
       if(id==='timeline') record(prev=>({...prev,originals:changed.layers?.map(l=>prev.originals?.find(o=>o.id===l.id)??l)}))
@@ -92,6 +99,7 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
     play(false)
     notify('')
     session.undo()
+    resetPlayback()
     show(session.project)
   }
   function focus(){
@@ -104,13 +112,18 @@ function TryTimeline({id,session,active,close,retry,review}:Props & {session:Ses
   const pause=()=>{if(playing) seek(at)}
   const other=()=>notify('이번에는 위의 목표를 따라 해 봐요. 다른 편집은 목록에서 연습할 수 있어요.')
   const timing=id==='timing'
-  const select=(selected:string)=>record({selected})
+  const select=(selected:string)=>record(prev=>({...prev,selected}))
   const scene=scenes[index]
   return <div className={'vg-track-practice'+(timing?' vg-timing':'')} ref={area}>
     <div className="vg-screen"><Player key={run} project={p} playing={playing&&active}
       notify={notify} onEnd={()=>play(false)} onFrame={t=>head.current?.(t)}
       onTime={(i,t)=>{
-        if(sceneStart(p,i)+t>=until.current) return seek(until.current)
+        const time=sceneStart(p,i)+t
+        if(playing && watching.current && time>=8) {
+          watching.current=false
+          record(prev=>({...prev,played:true}))
+        }
+        if(time>=until.current) return seek(until.current)
         session.go(i,t)
         show(session.project)
       }}/></div>

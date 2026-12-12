@@ -33,7 +33,7 @@ export type Project = {
   layers?:Layer[]
   id:string; name:string; updated:number; scenes:Scene[]; index:number; time:number // time relative to scene, clamp on seek
 }
-export type Topic = 'timeline'|'start'|'media'|'cut'|'captions'|'sound'|'news'|'transition'|'save'|'resume'|'order'|'camera'|'backup'
+export type Topic = 'timeline'|'start'|'media'|'cut'|'captions'|'sound'|'news'|'transition'|'save'|'resume'|'order'|'camera'|'backup'|'bell'|'stickers'|'photos'
 export type Notify = (message:string)=>void
 export type Controls = {
   layers?:Layer[]; scene:Scene; time:number; // selected scene time

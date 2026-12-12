@@ -1,6 +1,6 @@
 // Run against the built app on localhost. Only use the sample project in a fresh profile.
 import {chromium, expect} from '@playwright/test'
-import {checkTimelineLessons} from './check-timeline-lessons.mjs'
+import {checkTimelineLessons,checkLibraryLessons} from './check-timeline-lessons.mjs'
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
 try {
@@ -197,6 +197,7 @@ try {
   await caption.fill('연습용입니다')
   await checkTimelineLessons(page)
   await button(/내 작품으로/).click()
+  await checkLibraryLessons(page)
   await expect(original).toHaveValue('원래 작품에 쓰던 한글')
   await expect(seek).toHaveValue(previous)
   await page.getByRole('button',{name:'되돌리기',exact:true}).click()

@@ -21,11 +21,18 @@ export async function checkTimelineLessons(page) {
   for(let n=0;n<9;n++) await mark('caption-end-less').click()
   await expect(passed).not.toBeVisible()
   await mark('caption-end-less').click()
-  await expect(passed).toBeVisible()
+  await expect(passed).not.toBeVisible()
+  await mark('caption-preview').click()
+  await button('멈춤').click()
+  await expect(passed).not.toBeVisible()
+  await mark('caption-preview').click()
+  await expect(passed).toBeVisible({timeout:9000})
   await guide.getByLabel('자막 내용').fill('글이 달라졌어요')
   await expect(passed).not.toBeVisible()
   await button('되돌리기').click()
-  await expect(passed).toBeVisible()
+  await expect(passed).not.toBeVisible()
+  await mark('caption-preview').click()
+  await expect(passed).toBeVisible({timeout:9000})
 
   const library=async (section,id)=>{
     await mark('library').click()
@@ -86,4 +93,28 @@ export async function checkTimelineLessons(page) {
   await insert()
   await expect(at).toHaveAttribute('max','20')
   await expect(passed).toBeVisible()
+}
+
+export async function checkLibraryLessons(page) {
+  const library=page.getByRole('dialog',{name:'기본 자료함',exact:true})
+  await page.locator('[data-help=library]:visible').click()
+  const guide=page.getByRole('dialog',{name:'따라 하기',exact:true})
+  for(const [id,title] of [['fx','음악과 시작 종'],['photo','사진 겹치기와 이어 붙이기'],['sticker','스티커 겹치기']]){
+    await library.locator('[data-help=library-tab-'+id+']').click()
+    if(id==='fx') await library.locator('[data-help=library-listen-bell]').click()
+    if(id==='sticker') await library.locator('[data-help=library-star]').click()
+    const pick=library.locator('.vr-material-pick[aria-pressed=true]')
+    const selected=await pick.getAttribute('aria-label')
+    await library.getByRole('button',{name:'따라 하기'}).click()
+    await expect(guide.getByRole('heading',{name:'따라 하기 · '+title})).toBeVisible()
+    await guide.getByRole('button',{name:'직접 해 보기'}).click()
+    await guide.locator('[data-help=library]').click()
+    const practiceLibrary=guide.getByRole('dialog',{name:'기본 자료함'})
+    await expect(practiceLibrary.getByRole('button',{name:'따라 하기'})).toHaveCount(0)
+    await practiceLibrary.getByRole('button',{name:'닫기'}).click()
+    await guide.getByRole('button',{name:'내 작품으로'}).click()
+    await expect(pick).toHaveAttribute('aria-label',selected)
+  }
+  await library.getByRole('button',{name:'닫기'}).click()
+  await expect(page.locator('[data-help=overlay-clip],[data-help=audio-clip]')).toHaveCount(0)
 }
