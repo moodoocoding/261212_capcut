@@ -1,11 +1,11 @@
 import { SoundPanel } from './SoundPanel'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlignCenter, Check, ImagePlus, Images, Newspaper, Replace, RotateCcw, Scissors, Type, ChevronDown, Clock3, FileText, Minus, Play, Plus, Trash2 } from 'lucide-react'
-import { newCaption, type Caption, type Controls } from './types'
+import { maxCaptions, newCaption, voiceDuration, type Caption, type Controls } from './types'
 import { scriptCaptions, trimScene } from './edit'
 import './tools.css'
 
-type Panel = Controls & { preview?: (from: number, to: number) => void }
+type Panel = Controls & { captionTarget?: string; preview?: (from: number, to: number) => void }
 type Props = Panel & {
   tab: 'cut' | 'captions' | 'sound' | 'media'
   split: () => void
@@ -49,18 +49,18 @@ function TimeControl({ label, value, set, min, max, mark }: {
   </div>
 }
 
-function Script({ scene, cancel, apply }: {
-  scene: Controls['scene']; cancel: () => void; apply: (captions: Caption[]) => void
+function Script({ scene, update, cancel, apply }: Pick<Controls, 'scene' | 'update'> & {
+  cancel: () => void; apply: (captions: Caption[]) => void
 }) {
-  const [text, write] = useState('')
+  const text = scene.scriptDraft ?? ''
   const lines = useMemo(() => scriptCaptions(text, scene.length), [text, scene.length])
   const replacing = scene.captions.length > 0
   const tooLong = lines.some(line => line.text.length > 72)
-  const tooMany = lines.length > 1000
+  const tooMany = lines.length > maxCaptions
   return <>
     <label className="ed-field">대본 내용
       <textarea autoFocus rows={4} placeholder={'한 줄에 한 문장씩 써요.\n빈 줄은 건너뛰어요.'} value={text}
-        onChange={e => write(e.target.value)} maxLength={3600} data-help="script-text"/>
+        onChange={e => update({ ...scene, scriptDraft: e.target.value })} maxLength={3600} data-help="script-text"/>
     </label>
     <div className="ed-heading">미리 보기<span>{lines.length}개</span></div>
     {lines.length > 0 && <ol className="ed-script">
@@ -97,12 +97,18 @@ function Choices<T extends string>({ title, options, value, select, color }: {
   </div>
 }
 
-function CaptionPanel({ scene, time, update, seek, pause, notify, preview }: Panel) {
+function CaptionPanel({ scene, time, update, seek, pause, notify, preview, captionTarget }: Panel) {
   const { captions, length } = scene
-  const [selected, select] = useState<string>()
+  const [selected, select] = useState(captionTarget)
   const [script, showScript] = useState(false)
   const [expanded, expand] = useState(false)
   const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (captionTarget) {
+      showScript(false)
+      select(captionTarget)
+    }
+  }, [captionTarget])
   const current = captions.find(c => c.id === selected)
     ?? captions.find(c => c.from <= time && time < c.to) ?? captions[0]
   function choose(c: Caption) {
@@ -119,7 +125,7 @@ function CaptionPanel({ scene, time, update, seek, pause, notify, preview }: Pan
     if (time < current.from || time >= current.to) seek(current.from)
   }
   function add() {
-    if (captions.length >= 1000) return notify('한 장면에 자막을 1,000개까지 넣을 수 있어요.')
+    if (captions.length >= maxCaptions) return notify('한 장면에 자막을 1,000개까지 넣을 수 있어요.')
     if (time >= length) {
       notify('장면이 끝났어요. 재생 줄에서 글이 나올 곳을 먼저 골라요.')
       return
@@ -145,8 +151,11 @@ function CaptionPanel({ scene, time, update, seek, pause, notify, preview }: Pan
       <FileText size={18}/>대본으로 만들기
     </button>
   </div>
-  if (script) return <Script scene={scene} cancel={() => showScript(false)} apply={next => {
-    setAll(next)
+  if (script) return <Script scene={scene} update={update} cancel={() => {
+    if (scene.scriptDraft !== undefined) update({ ...scene, scriptDraft: undefined })
+    showScript(false)
+  }} apply={next => {
+    update({ ...scene, captions: next, scriptDraft: undefined })
     choose(next[0])
     showScript(false)
   }}/>
@@ -217,7 +226,7 @@ function CutPanel({ scene, time, update, pause, seek, preview, split, maxLength,
     : remaining < .5 - 1e-6 ? '0.5초 이상 남겨요.' : ''
   function affected(start: number, end: number) {
     const count = captions.filter(c => c.from < start || c.to > end).length
-    const audio = voice && (start > 0 || Math.min(length, voice.duration - scene.voiceOffset) > end)
+    const audio = voice && (start > 0 || voiceDuration(scene) > end)
     return [count && ('자막 ' + count + '개'), audio && '녹음'].filter(Boolean).join(', ')
   }
   const impact = affected(from, to)

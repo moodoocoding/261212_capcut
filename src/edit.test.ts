@@ -79,3 +79,12 @@ test('0.1초씩 조절한 2.3초 장면도 끝에서 정확히 0.5초 앞에서 
   const scene = { ...newScene(video), length: 2.3 }
   expect(splitScene(scene, 1.8)[1].length).toBeCloseTo(.5)
 })
+
+test('8초 사진을 반으로 나눈 다음 앞 장면을 늘려도 뒤 4초 목소리가 반복되지 않는다', () => {
+  const scene = { ...newScene({...video,kind:'image'}), length:8, voice:{...voice,duration:8} }
+  const [first, second] = splitScene(scene, 4)
+  const extended = { ...first, length:6 }
+  expect(extended.voiceLength).toBe(4)
+  expect(second.voiceOffset).toBe(4)
+  expect(splitScene(extended, 5)[1].voice).toBeUndefined()
+})

@@ -43,11 +43,17 @@ describe.skipIf(!existsSync(executablePath))('브라우저 재생 및 영상 저
     expect(result.silent).toBeLessThan(.01)
     expect(result.recorded).toBeGreaterThan(.16)
     expect(result.recorded).toBeLessThan(.33)
+    expect(result.afterCut).toBeLessThan(.01)
   }, 30000)
 
   it('저장을 취소하고 다시 만든 짧은 글 영상을 뉴스 옆 화면에 쓰면 마지막 화면이 남는다', async () => {
     const result = await page.evaluate("import('/tests/engine.browser.ts').then(m => m.replay())")
     expect(result).toEqual({red: true, canceled: true, unchanged: true})
+  }, 30000)
+
+  it('뉴스에서 전체 화면 뒤에 숨은 옆 자료는 읽지 못해도 영상을 저장한다', async () => {
+    const result = await page.evaluate("import('/tests/engine.browser.ts').then(m => m.hiddenSide())")
+    expect(result).toBe(true)
   }, 30000)
 
   it('잘라 낸 영상 재생 줄을 빠르게 오가도 마지막으로 선택한 위치가 보인다', async () => {

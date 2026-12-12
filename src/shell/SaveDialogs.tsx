@@ -1,8 +1,9 @@
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import {Archive, Download, Pencil, RotateCcw} from 'lucide-react'
 import {listProjects, backup, remainingSpace} from '../store'
 import {exportVideo} from '../export'
-import {duration, type Project} from '../types'
+import {captionConflict} from '../edit'
+import {duration, type Caption, type Project} from '../types'
 import {availableName} from './session'
 import {Dialog, message, date, clock, safeName, useObjectURL, type Help} from './common'
 
@@ -82,13 +83,14 @@ export function Finish({project,close,help,home,saved,error,flush}:Props & {
   </Dialog>
 }
 
-export function Exporter({project:p,close,help,fix}:Props & {fix:(index:number)=>void}) {
+export function Exporter({project:p,close,help,fix}:Props & {fix:(index:number,caption?:Caption)=>void}) {
   const [name,setName]=useState(safeName(p.name))
   const [ratio,progress]=useState<number>()
   const [result,setResult]=useState<Blob>()
   const [error,setError]=useState('')
   const task=useRef<AbortController|null>(null)
   const url=useObjectURL(result)
+  const conflicts=useMemo(()=>p.scenes.map(captionConflict),[p.scenes])
   const total=duration(p)
   const mb=Math.ceil(total*.55)
   const format=result?.type.startsWith('video/mp4')?'MP4':'WebM'
@@ -147,6 +149,11 @@ export function Exporter({project:p,close,help,fix}:Props & {fix:(index:number)=
       <div className="vr-prompt">
         <strong>발표 전에 확인해요</strong>
         <p>얼굴·명찰·목소리 사용 허락을 받았나요? 자료 출처와 날짜, 뉴스 제목과 인터뷰 내용도 확인해요.</p>
+        {conflicts.some(Boolean) && <div className="vr-review">
+          <p>같은 자리에 자막이 겹쳐요. 글이 나오는 시간이나 위치를 바꿔요.</p>
+          {conflicts.map((caption,i)=>caption &&
+            <button key={caption.id} onClick={()=>fix(i,caption)}>{i+1}번 장면 겹친 자막 고치기</button>)}
+        </div>}
         <details open={p.scenes.some(s=>s.news && (!s.news.source.trim() || !s.news.date.trim()))}>
           <summary>장면별 출처 확인과 고치기</summary>
           <div className="vr-review">{p.scenes.map((s,i)=>

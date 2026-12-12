@@ -1,4 +1,5 @@
 import {expect, test} from 'vitest'
+import {newsScene} from '../newsRender'
 import {newScene, newProject, newCaption} from '../types'
 import {Session, availableName, Saves} from './session'
 
@@ -41,4 +42,34 @@ test('용량 부족으로 미저장 상태가 된 작품을 최신 편집 그대
   full = false
   await queue.write({...p, name: '새 뉴스'})
   expect(saved).toBe('새 뉴스')
+})
+
+test('원본을 공유한 장면은 한 번만 세고 300MB를 넘는 추가·교체·녹음은 이전 상태를 유지한다', () => {
+  const full = {id:'학교', kind:'video' as const, thumb:'', duration:8,
+    blob:new Blob(Array(300).fill(new Blob([new Uint8Array(1_000_000)])))}
+  const extra = {...full, id:'운동장', blob:new Blob(['1'])}
+  const first = newScene(full)
+  const second = newScene()
+  const work = new Session(newProject('뉴스', [first, second]))
+  work.go(1)
+  work.update({...second,media:full})
+  work.undo()
+  const unchanged = work.project
+  expect(() => work.edit({...unchanged, scenes:[first, second, newScene(extra)]})).toThrow('300MB')
+  expect(() => work.update({...second,media:extra})).toThrow('300MB')
+  expect(() => work.update({...second,voice:{...extra,kind:'audio'}})).toThrow('300MB')
+  expect(work.project).toBe(unchanged)
+  expect(work.canUndo).toBe(false)
+  expect(work.canRedo).toBe(true)
+  work.go(0)
+  work.update({...first,media:extra})
+  expect(work.project.scenes[0].media).toBe(extra)
+})
+
+test('자막 1,000개가 있는 뉴스에 수첩 문장을 더 넣어도 백업 가능한 원래 장면이 남는다', () => {
+  const scene = newsScene('blue')
+  scene.captions = Array.from({length:1000}, () => newCaption('원래 자막', 4))
+  const work = new Session(newProject('뉴스', [scene]))
+  expect(() => work.update({...scene,captions:[...scene.captions,newCaption('수첩 문장', 4)]})).toThrow('1,000')
+  expect(work.project.scenes[0].captions).toHaveLength(1000)
 })

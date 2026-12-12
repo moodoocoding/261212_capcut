@@ -44,6 +44,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
   const current=tab==='news' && !scene.news?'cut':tab
   const [failures,setFailures]=useState(active.failures)
   const [mode,setMode]=useState<Mode|undefined>(active.failures?.length?'add':undefined)
+  const [captionTarget,setCaptionTarget]=useState<string>()
   const [boundary,setBoundary]=useState(0)
   const [playing,setPlaying]=useState(false)
   const [wide,setWide]=useState(false)
@@ -100,13 +101,14 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     showGuide(topic)
   }
   function change(action:()=>void) {
-    if (readOnly) return
+    if (readOnly) return false
     pause()
     try {
       action()
       render(work.project)
       schedule(work.project)
-    } catch(err) {notify(message(err))}
+      return true
+    } catch(err) {notify(message(err)); return false}
   }
   function edit(next:Project) {
     if (next.scenes.length>limit || duration(next)>maxDuration+1e-6) {
@@ -114,13 +116,16 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
       notify('한 작품에 20장면, 3분까지 넣을 수 있어요. 다른 장면을 줄여요.')
       return false
     }
-    change(()=>work.edit(next))
+    const accepted=change(()=>work.edit(next))
     close()
-    return true
+    return accepted
   }
   function update(next:Scene) {
-    if (next.length>maxLength+1e-6) return notify('3분을 넘어요. 다른 장면을 줄여요.')
-    change(()=>work.update(next))
+    if (next.length>maxLength+1e-6) {
+      notify('3분을 넘어요. 다른 장면을 줄여요.')
+      return false
+    }
+    return change(()=>work.update(next))
   }
   const pick:Pick=(items,errors)=>{
     const first=items[0]
@@ -156,7 +161,10 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     if (scenes.length>=limit) return notify('한 작품에 20장면까지 넣을 수 있어요. 다른 장면을 먼저 빼요.')
     show('add')
   }
-  useEffect(()=>{if(panel.current) panel.current.scrollTop=0},[current,scene.id])
+  useEffect(()=>{
+    if(panel.current) panel.current.scrollTop=0
+    if(captionTarget) setCaptionTarget(undefined)
+  },[current,scene.id,captionTarget])
   useEffect(()=>{
     if (wide) wideClose.current?.focus()
     const leave=(e:KeyboardEvent)=>{
@@ -211,7 +219,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
           <button key={id} data-help={id} aria-pressed={id===current} onClick={()=>{pause();setTab(id)}}><Icon size={23}/>{label}</button>)}</div>
         <div ref={panel} className="vr-panel-scroll" inert={readOnly}>
           {current==='news'?<NewsPanel key={scene.id} {...controls}/>:
-            <Tools {...controls} tab={current} split={split} add={add} replace={()=>show('replace')} remove={remove}
+            <Tools {...controls} tab={current} captionTarget={captionTarget} split={split} add={add} replace={()=>show('replace')} remove={remove}
               preview={(from,to)=>play({from,to})} only={scenes.length===1}
               addTitle={()=>pick([{...newScene(),label:'제목을 써 보세요'}])}
               addNews={()=>scene.news?setTab('news'):show('decorate')}/>}
@@ -227,6 +235,11 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     {(mode==='studio' || mode==='decorate') && <Studios pick={pick} close={close} help={help}/>}
     {mode==='rename' && <Rename project={p} close={close} apply={name=>edit({...p,name})}/>}
     {mode==='finish' && <Finish project={p} close={close} help={help} home={home} saved={saved} error={error} flush={flush}/>}
-    {mode==='export' && <Exporter project={p} close={close} help={help} fix={i=>{go(i); setTab(scenes[i].news?'news':'media'); close()}}/>}
+    {mode==='export' && <Exporter project={p} close={close} help={help} fix={(i,caption)=>{
+      go(i,caption?.from)
+      setCaptionTarget(caption?.id)
+      setTab(caption?'captions':scenes[i].news?'news':'media')
+      close()
+    }}/>}
   </>
 }
