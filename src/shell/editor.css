@@ -87,7 +87,8 @@
   .vr-frame,.vr-add{height:clamp(80px,13vw,110px)}
 }
 @media(max-width:760px){
-  .vr-guide-button span,.vr-status,.vr-strip-top>div:first-child button{display:none}
+  .vr-guide-button span,.vr-strip-top>div:first-child button{display:none}
+  .vr-bar .vr-status{order:1;flex-basis:100%;justify-content:center;margin-bottom:4px}
   .vr-bar{min-height:60px;flex-wrap:wrap}
   .vr-title{flex:1;max-width:none;gap:3px;padding:0}
   .vr-title strong{font-size:17px}
@@ -103,7 +104,7 @@
   .vr-bar{display:grid;grid-template-columns:48px 1fr 48px 48px 48px auto;gap:0}
   .vr-save{font-size:14px;padding:0 8px;gap:3px}
   .vr-save svg{display:none}
-  .vr-bar .vr-status{display:flex;grid-row:2;grid-column:1/-1;justify-content:center;margin-bottom:4px}
+  .vr-bar .vr-status{grid-row:2;grid-column:1/-1}
   .vr-status svg{width:16px;height:16px}
   .vr-title{min-width:0}
   .vr-title strong{font-size:15px}

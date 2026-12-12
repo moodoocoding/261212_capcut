@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Asset, Notify, Project } from './types'
+import { visibleSide, voiceDuration, type Asset, type Notify, type Project } from './types'
 import { drawFrame, height, width } from './render'
 
 type PlayerProps = {
@@ -118,10 +118,11 @@ export function Player(props: PlayerProps) {
         media.dispose()
         return
       }
+      const voiceEnd = voiceDuration(scene)
       const [main, side, voice] = await Promise.all([
         media.load('main', scene.media, start + scene.offset, scene.volume, signal),
-        media.load('side', scene.news?.side, start + scene.offset, 0, signal),
-        media.load('voice', playing ? scene.voice : undefined, start + scene.voiceOffset, scene.voiceVolume, signal),
+        media.load('side', visibleSide(scene), start + scene.offset, 0, signal),
+        media.load('voice', playing && start < voiceEnd ? scene.voice : undefined, start + scene.voiceOffset, scene.voiceVolume, signal),
         document.fonts.ready,
       ])
       if (signal.aborted) return
@@ -142,6 +143,7 @@ export function Player(props: PlayerProps) {
         const elapsed = (performance.now() - origin) / 1000
         const at = Math.min(scene.length, start + elapsed)
         if (playable.some(el => el.error)) return failed()
+        if (voice instanceof HTMLMediaElement && !voice.paused && at >= voiceEnd) voice.pause()
         draw(at)
         if (at >= scene.length) {
           media.pause()

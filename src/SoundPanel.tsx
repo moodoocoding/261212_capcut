@@ -165,7 +165,7 @@ export function SoundPanel({ scene, pause, seek, update, notify, practice, level
     </button>}
     <button className="primary" onClick={start} data-help="voice"><Mic size={19}/>{voice ? '다시 녹음' : '내 목소리 녹음'}</button>
     {voice && <button className="danger" onClick={() => {
-      update({ ...scene, voice: undefined, voiceOffset: 0, voiceVolume: 1 })
+      update({ ...scene, voice: undefined, voiceOffset: 0, voiceLength: undefined, voiceVolume: 1 })
       notify('녹음을 뺐어요. 되돌리기로 다시 넣을 수 있어요.')
     }}><Trash2 size={18}/>녹음 빼기</button>}
     <dialog aria-label="내 목소리 녹음" className="ed-recorder" ref={dialog} onCancel={cancel}>
@@ -186,8 +186,7 @@ export function SoundPanel({ scene, pause, seek, update, notify, practice, level
           <p>들어 보고 골라요. {voice && '사용하면 이전 녹음이 바뀌어요.'}</p>
           <Listen asset={take}/>
           <button className="primary" onClick={() => {
-            update({ ...scene, voice: take, voiceOffset: 0, voiceVolume: 1 })
-            seek(0)
+            if (update({ ...scene, voice: take, voiceOffset: 0, voiceLength: undefined, voiceVolume: 1 }) !== false) seek(0)
             cancel()
           }}><Check size={18}/>이 녹음 사용</button>
           <button className="outline" onClick={start}><RotateCcw size={18}/>다시 녹음</button>

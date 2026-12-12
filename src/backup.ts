@@ -1,6 +1,6 @@
 import { separate } from './projectFiles'
 import { maxBytes, readAsset } from './media'
-import { duration, limit, maxDuration, uid, type Asset, type Caption, type News, type Project, type Scene } from './types'
+import { duration, limit, maxCaptions, maxDuration, newsFields, uid, type Asset, type Caption, type News, type Project, type Scene } from './types'
 
 const invalid = '편집용 백업이 손상되었거나 지원하지 않는 형식이에요. 원래 기기에서 다시 백업해 주세요.'
 const maxMetadata = 2 * 1024 * 1024
@@ -48,8 +48,12 @@ function readCaption(value: unknown, length: number): Caption {
 type Resolve = (key: unknown, voice?: boolean) => Asset | undefined
 function readNews(value: unknown, length: number, resolve: Resolve): News {
   const n = object(value)
+  const times = n.times === undefined ? undefined : Object.fromEntries(
+    Object.entries(object(n.times)).map(([key, range]) =>
+      [choice(key, [...newsFields]), interval(object(range), length)])
+  )
   return {
-    ...interval(n, length), side: resolve(n.side),
+    ...interval(n, length), times, side: resolve(n.side),
     studio: choice(n.studio, ['blue','school','weather']),
     desk: choice(n.desk, ['light','dark','none']), height: number(n.height),
     title: str(n.title), role: str(n.role), logo: str(n.logo),
@@ -61,7 +65,7 @@ function readNews(value: unknown, length: number, resolve: Resolve): News {
 function readScene(value: unknown, resolve: Resolve): Scene {
   const s = object(value)
   const length = number(s.length, maxDuration + 1e-6)
-  check(length > 0 && Array.isArray(s.captions) && s.captions.length <= 1000)
+  check(length > 0 && Array.isArray(s.captions) && s.captions.length <= maxCaptions)
   const background = str(s.background)
   check(/^#[0-9a-f]{6}$/i.test(background))
   const media = resolve(s.media)
@@ -71,7 +75,9 @@ function readScene(value: unknown, resolve: Resolve): Scene {
     media, voice: resolve(s.voice, true), offset,
     id: uid(), length, background, label: str(s.label), credit: str(s.credit),
     voiceOffset: number(s.voiceOffset, 86400),
+    voiceLength: s.voiceLength === undefined ? undefined : number(s.voiceLength, length + 1e-6),
     volume: number(s.volume), voiceVolume: number(s.voiceVolume), fade: flag(s.fade),
+    scriptDraft: s.scriptDraft === undefined ? undefined : str(s.scriptDraft, 3600),
     captions: s.captions.map(c => readCaption(c, length)),
     news: s.news === undefined ? undefined : readNews(s.news, length, resolve),
   }

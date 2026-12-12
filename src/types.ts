@@ -6,7 +6,10 @@ export type Caption = {
   id: string; text: string; from: number; to: number; position: 'bottom'|'middle'|'top';
   style: 'dark'|'yellow'|'white'|'blue'; size: 's'|'m'|'l'
 }
+export const newsFields=['title','role','logo','source','place','date'] as const
+export type NewsField=(typeof newsFields)[number]
 export type News = {
+  times?:Partial<Record<NewsField, {from:number; to:number}>>
   capture?: boolean; // accepted camera take has a baked backdrop
   studio:'blue'|'school'|'weather'; desk:'light'|'dark'|'none'; height:number; // 0-1
   title:string; role:string; logo:string; place:string; source:string; date:string;
@@ -17,8 +20,8 @@ export type News = {
 export type Scene = {
   id:string; media?:Asset; label:string; background:string; // no media = solid background + text label or a news template
   offset:number; length:number; fade:boolean; volume:number; // 0-1
-  voice?:Asset; voiceOffset:number; voiceVolume:number;
-  captions:Caption[]; news?:News; credit:string
+  voice?:Asset; voiceOffset:number; voiceLength?:number; voiceVolume:number;
+  captions:Caption[]; scriptDraft?:string; news?:News; credit:string
 }
 export type Project = {
   id:string; name:string; updated:number; scenes:Scene[]; index:number; time:number // time relative to scene, clamp on seek
@@ -27,13 +30,18 @@ export type Topic = 'start'|'media'|'cut'|'captions'|'sound'|'news'|'transition'
 export type Notify = (message:string)=>void
 export type Controls = {
   scene:Scene; time:number; // selected scene time
-  update:(scene:Scene)=>void; // commit change to scene
+  update:(scene:Scene)=>boolean|void; // commit change to scene
   seek:(seconds:number)=>void; // local time
   pause:()=>void; notify:Notify; help:(topic:Topic)=>void
 }
 export const uid=()=>crypto.randomUUID()
 export const limit=20
 export const maxDuration=180
+export const maxCaptions=1000
+export const visibleSide=(scene:Scene)=>scene.media && (scene.news?.fullscreen || scene.news?.capture)
+  ? undefined : scene.news?.side
+export const voiceDuration=(scene:Scene)=>scene.voice
+  ? Math.min(scene.length,scene.voiceLength ?? scene.length,scene.voice.duration-scene.voiceOffset) : 0
 export const duration=(p:Project)=>p.scenes.reduce((s,c)=>s+c.length,0)
 export const newCaption=(text:string, to:number, from=0):Caption=>({id:uid(),text,from,to,position:'bottom',style:'dark',size:'m'})
 export const newScene=(media?:Asset):Scene=>({

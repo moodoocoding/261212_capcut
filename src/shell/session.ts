@@ -1,3 +1,4 @@
+import {projectAssets} from '../projectFiles'
 import {type Project, type Scene} from '../types'
 
 // Snapshots share immutable scenes and original blobs. Seeking never creates an undo step.
@@ -11,6 +12,7 @@ export class Session {
     this.project = {...this.project, index, time: Math.min(this.project.scenes[index].length, Math.max(0, time))}
   }
   edit(p: Project) {
+    projectAssets(p)
     this.past.push(this.project)
     if (this.past.length > 50) this.past.shift()
     this.future = []
@@ -18,7 +20,7 @@ export class Session {
   }
   update(scene: Scene) {
     const {index, scenes, time} = this.project
-    if (scenes[index].id !== scene.id) return
+    if (scenes[index].id !== scene.id) throw Error('장면이 바뀌었어요. 자료를 다시 골라요.')
     this.edit({...this.project, scenes: scenes.map((s, i) => i === index ? scene : s), time: Math.min(scene.length, time)})
   }
   undo() {

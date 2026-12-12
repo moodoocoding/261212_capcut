@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { createElement } from 'react'
+import { splitScene } from '../src/edit'
 import { Player } from '../src/Player'
 import { newCaption, newProject, newScene } from '../src/types'
 
@@ -72,14 +73,15 @@ export async function save() {
   const data = new Promise<Blob>(done => recorder.ondataavailable = event => done(event.data))
   recorder.start()
   oscillator.start()
-  await new Promise(resolve => setTimeout(resolve, 550))
+  await new Promise(resolve => setTimeout(resolve, 800))
   recorder.stop()
   const voice = await data
   await context.close()
 
   const project = sample()
-  project.scenes.push({...newScene(), length: 1, voiceVolume: .25,
-    voice: { id: 'tone', kind: 'audio', blob: voice, thumb: '', duration: .55 }})
+  const [left] = splitScene({...newScene(), length: 1, voiceVolume: .25,
+    voice: { id: 'tone', kind: 'audio', blob: voice, thumb: '', duration: .8 }}, .5)
+  project.scenes.push({...left, length: 1})
   project.index = 1
   const progress: number[] = []
   const file = await exportVideo(project, t => progress.push(t), new AbortController().signal)
@@ -94,7 +96,7 @@ export async function save() {
   const peak = (time: number) => Math.max(...pcm.slice(time * 48000, (time + .1) * 48000))
   URL.revokeObjectURL(video.src)
   return {type: file.type, width: video.videoWidth, height: video.videoHeight, duration: video.duration,
-    silent: peak(.4), recorded: peak(1.12), finished: progress.at(-1)}
+    silent: peak(.4), recorded: peak(1.12), afterCut: peak(1.62), finished: progress.at(-1)}
 }
 
 export async function replay() {
@@ -126,6 +128,18 @@ export async function replay() {
   const [r,g,b] = ctx.getImageData(820,225,1,1).data
   URL.revokeObjectURL(element.src)
   return {red: r > 180 && g < 80 && b < 80, canceled, unchanged: initial === JSON.stringify(title)}
+}
+
+export async function hiddenSide() {
+  const { exportVideo } = await import('../src/export')
+  const { newsScene } = await import('../src/newsRender')
+  const scene = newsScene('school')
+  scene.length = .5
+  scene.media = {id:'main', kind:'image', blob:await (await fetch('/examples/school.webp')).blob(), thumb:'', duration:4}
+  scene.news!.fullscreen = true
+  scene.news!.side = {...scene.media, id:'hidden', blob:new Blob(['broken'])}
+  const file = await exportVideo(newProject('뉴스', [scene]), () => {}, new AbortController().signal)
+  return file.size > 0
 }
 
 export async function scrub(untrimmed = false) {

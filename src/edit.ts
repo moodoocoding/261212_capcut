@@ -1,15 +1,19 @@
-import { uid, newCaption, type Caption, type Scene } from './types'
+import { uid, newCaption, voiceDuration, type Caption, type Scene } from './types'
 
 export function trimScene(scene: Scene, from: number, to: number): Scene {
   if (!(0 <= from && from < to && to <= scene.length)) throw new Error('이 장면 안에서 끝을 시작보다 뒤로 옮겨요.')
   const length = to - from
   const clip = (time: number) => Math.min(length, Math.max(0, time - from))
   const voiceOffset = scene.voiceOffset + from
-  const voice = scene.voice && voiceOffset < scene.voice.duration ? scene.voice : undefined
+  const voiceLength = clip(voiceDuration(scene))
+  const voice = voiceLength > 0 ? scene.voice : undefined
+  const times = scene.news?.times && Object.fromEntries(
+    Object.entries(scene.news.times).map(([key, range]) => [key, { from: clip(range.from), to: clip(range.to) }])
+  )
   return {
     ...scene, length, offset: scene.offset + from,
-    voice, voiceOffset: voice ? voiceOffset : 0,
-    news: scene.news && { ...scene.news, from: clip(scene.news.from), to: clip(scene.news.to) },
+    voice, voiceOffset: voice ? voiceOffset : 0, voiceLength: voice ? voiceLength : undefined,
+    news: scene.news && { ...scene.news, times, from: clip(scene.news.from), to: clip(scene.news.to) },
     captions: scene.captions.filter(c => c.to > from && c.from < to)
       .map(c => ({ ...c, from: clip(c.from), to: clip(c.to) }))
   }
@@ -23,6 +27,15 @@ export function splitScene(scene: Scene, time: number): [Scene, Scene] {
     { ...before, fade: false },
     { ...after, id: uid(), captions: after.captions.map(c => ({ ...c, id: uid() })) }
   ]
+}
+
+// News notes can add captions out of order. Report the first collision in time.
+export function captionConflict(scene: Scene) {
+  const until = { top: 0, middle: 0, bottom: 0 }
+  for (const c of scene.captions.filter(c => c.text.trim()).sort((a,b) => a.from - b.from)) {
+    if (c.from < until[c.position]) return c
+    until[c.position] = c.to
+  }
 }
 
 export function scriptCaptions(script: string, length: number): Caption[] {

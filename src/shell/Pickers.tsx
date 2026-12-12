@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react'
 import {Images, Type, Tv} from 'lucide-react'
+import {maxBytes} from '../media'
 import {readAsset, remainingSpace} from '../store'
 import {drawNews, newsScene} from '../newsRender'
 import {limit, maxDuration, newScene, type Scene} from '../types'
@@ -23,7 +24,7 @@ export function PickScenes({pick, close, help, news, slots=limit, seconds=maxDur
       setLoading(`자료를 여는 중이에요. ${good.length + failed.length + 1} / ${files.length}`)
       try {
         if (good.length >= slots) throw Error('장면을 20개까지 넣을 수 있어요.')
-        if (size + file.size > 300e6 || !await remainingSpace(size+file.size)) throw Error('용량이 커요. 자료를 줄이거나 공간을 확보해요.')
+        if (size + file.size > maxBytes || !await remainingSpace(size+file.size)) throw Error('용량이 커요. 자료를 줄이거나 공간을 확보해요.')
         const asset = await readAsset(file)
         if (asset.kind === 'audio') throw Error('사진이나 영상을 골라요.')
         const scene = newScene(asset)

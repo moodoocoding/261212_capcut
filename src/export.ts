@@ -4,7 +4,7 @@ import {
   canEncodeAudio, canEncodeVideo, type WrappedAudioBuffer,
 } from 'mediabunny'
 import { drawFrame, height, width, type Picture } from './render'
-import { duration, type Asset, type Project } from './types'
+import { duration, visibleSide, voiceDuration, type Asset, type Project } from './types'
 
 const fps = 30, rate = 48000
 const videoQuality = new Quality({bitrate: 4_000_000}), audioQuality = new Quality({bitrate: 128_000})
@@ -74,7 +74,7 @@ class Readers {
   }
 
   async sound(asset: Asset | undefined, offset: number, volume: number, length: number): Promise<Mix> {
-    if (!asset || asset.kind === 'image' || volume === 0 || offset >= asset.duration) return async () => {}
+    if (!asset || length <= 0 || asset.kind === 'image' || volume === 0 || offset >= asset.duration) return async () => {}
     const track = await this.open(asset).getPrimaryAudioTrack()
     if (!track && asset.kind === 'video') return async () => {}
     if (!track || !(await track.canDecode())) throw new Error('이 장면의 소리를 읽을 수 없어요.')
@@ -84,9 +84,10 @@ class Readers {
     if (!chunk && asset.kind === 'audio') throw new Error('녹음된 목소리를 읽을 수 없어요.')
     return async (mix, at) => {
       const start = at + offset
-      const end = start + mix.duration
+      if (at >= length) return
+      const end = Math.min(start + mix.duration, offset + length)
       while (chunk && chunk.timestamp < end) {
-        copyAudio(chunk, mix, start, volume)
+        copyAudio(chunk, mix, start, volume, length - at)
         if (chunk.timestamp + chunk.duration > end) break
         chunk = (await buffers.next()).value
       }
@@ -102,10 +103,10 @@ class Readers {
 
 // Use timestamps for placement, including packet boundaries inside a trimmed
 // clip. Interpolate between source samples when the input rate differs.
-function copyAudio({buffer, timestamp}: WrappedAudioBuffer, output: AudioBuffer, start: number, volume: number) {
+function copyAudio({buffer, timestamp}: WrappedAudioBuffer, output: AudioBuffer, start: number, volume: number, remaining: number) {
   const base = (timestamp - start) * rate
   const first = Math.max(0, Math.round(base))
-  const end = Math.min(output.length, Math.round(base + buffer.duration * rate))
+  const end = Math.min(output.length, Math.round(remaining * rate), Math.round(base + buffer.duration * rate))
   for (let c = 0; c < 2; c++) {
     const src = buffer.getChannelData(Math.min(c, buffer.numberOfChannels - 1))
     const target = output.getChannelData(c)
@@ -146,9 +147,9 @@ export async function exportVideo(project: Project, progress: (ratio: number) =>
         const last = Math.ceil(end * fps - 1e-7)
         const times = Array.from({length:last - frame}, (_, i) => Math.max(0, (frame + i) / fps - start))
         const main = await readers.picture(scene.media, scene.offset, times)
-        const side = await readers.picture(scene.news?.side, scene.offset, times)
+        const side = await readers.picture(visibleSide(scene), scene.offset, times)
         const live = await readers.sound(scene.media, scene.offset, scene.volume, scene.length)
-        const voice = await readers.sound(scene.voice, scene.voiceOffset, scene.voiceVolume, scene.length)
+        const voice = await readers.sound(scene.voice, scene.voiceOffset, scene.voiceVolume, voiceDuration(scene))
         const samples = Math.round(end * rate) - Math.round(start * rate)
         for (let i = 0; i < samples; i += rate) {
           signal.throwIfAborted()

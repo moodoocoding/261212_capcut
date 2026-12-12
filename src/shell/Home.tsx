@@ -34,14 +34,18 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
     window.addEventListener('focus',refresh)
     return ()=>window.removeEventListener('focus',refresh)
   },[])
-  async function begin(source:()=>Promise<Project>, fresh=true, sample=false, failures:string[]=[]) {
+  async function begin(source:string|(()=>Promise<Project>), sample=false, failures:string[]=[]) {
     setMode('busy')
     let release:(()=>void)|null=null
     try {
-      let p=await source()
-      release=await lock(p.id)
-      if (!fresh) p=await loadProject(p.id)
-      else {
+      const fresh=typeof source!=='string'
+      let p:Project
+      if (!fresh) {
+        release=await lock(source)
+        p=await loadProject(source)
+      } else {
+        p=await source()
+        release=await lock(p.id)
         const names=(await listProjects()).map(c=>c.name)
         const name=availableName(p.name,names)
         if (name!==p.name) notify('같은 별칭이 있어 ‘'+name+'’으로 열었어요. 위에서 바꿀 수 있어요.')
@@ -53,7 +57,7 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
       window.scrollTo(0,0)
     } catch(err) {release?.(); fail(err)}
   }
-  const pick:Pick=(scenes,failures)=>begin(async()=>newProject(scenes[0].news?'학교 뉴스 1':'우리 반 영상 1',scenes),true,false,failures)
+  const pick:Pick=(scenes,failures)=>begin(async()=>newProject(scenes[0].news?'학교 뉴스 1':'우리 반 영상 1',scenes),false,failures)
   async function remove(card:Card) {
     setMode('busy')
     try {
@@ -70,7 +74,7 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
     })
   }
   const tile=(card:Card)=><div key={card.id} className="vr-tile">
-    <button className="vr-tile-open" onClick={()=>begin(()=>loadProject(card.id),false)}>
+    <button className="vr-tile-open" onClick={()=>begin(card.id)}>
       <span className="vr-photo">
         {card.thumb?<img src={card.thumb} alt=""/>:<Clapperboard size={45}/>}
         <span className="vr-duration">{clock(card.duration)}</span>
@@ -80,7 +84,7 @@ export function Home({open, notify, help}:{open:(work:Active)=>void; notify:Noti
     <button className="vr-delete" aria-label={card.name+' 삭제'} onClick={()=>{setTarget(card); setMode('delete')}}><Trash2 size={19}/></button>
   </div>
   const samples=<div className="vr-shelf">{examples.map((ex,i)=>
-    <button key={ex.img} data-help={i===1?'news-example':ex.img} className="vr-tile-open" onClick={()=>begin(()=>example(i),true,true)}>
+    <button key={ex.img} data-help={i===1?'news-example':ex.img} className="vr-tile-open" onClick={()=>begin(()=>example(i),true)}>
       <span className="vr-photo">
         <img src={'/examples/'+ex.img+'.webp'} alt=""/>
         <span className="vr-duration">{clock(ex.duration)}</span>
