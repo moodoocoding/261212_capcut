@@ -109,3 +109,13 @@ it('한 줄에 20개, 화면과 소리 네 줄에는 모두 40개까지 담는�
   expect(()=>placeLayer(full,p.layers[0].media,0)).toThrow('40개')
   expect(()=>separate({...full,layers:[...full.layers,p.layers[0]]})).toThrow('40개')
 })
+
+it('장면을 뺄 때 내 파일에서 넣은 고정 자료도 어느 줄, 몇 초에서 시작했는지 알린다',()=>{
+  const p=project()
+  p.layers[0].lane=2
+  const message=shorteningNotice(p,[{...p.scenes[0],length:3}])
+  expect(message).toContain('소리 1개가 빠져요.')
+  expect(message).toContain('겹친 영상이 4초 짧아져요.')
+  expect(message).toMatch(/화면 2[^.]*2초/)
+  expect(message).toMatch(/소리 1[^.]*3초/)
+})

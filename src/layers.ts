@@ -148,8 +148,10 @@ export function shorteningNotice(p:Project,change:number|Scene[]) {
       notices.push(index+'번 장면에서 ‘'+(layer.name||name)+'’이 다른 자료와 겹쳐요. '+ +next.start.toFixed(2)+'초에 빈 ‘'+target+'’ 줄로 옮겨요.')
     }
     if (lost<=1e-6) continue
-    if (layer.follow || layer.name) {
-      notices.push((locate(p,layer.start).index+1)+'번 장면 '+ +layer.start.toFixed(2)+'초의 ‘'+(layer.name||name)+'’을 확인해요.')
+    if (typeof change!=='number' || layer.follow || layer.name) {
+      const index=locate(p,layer.start).index+1
+      const track=(isAudio(layer)?'소리 ':'화면 ')+laneOf(layer)
+      notices.push(index+'번 장면, '+track+'에 넣은 ‘'+(layer.name||name)+'’의 시작은 '+ +layer.start.toFixed(2)+'초예요.')
     }
     if (!next) removed.set(name,(removed.get(name)??0)+1)
     else notices.push(name+(isAudio(layer)?'가 ':'이 ')+(lost<.01?'0.01초 미만':+lost.toFixed(2)+'초')+' 짧아져요.')
