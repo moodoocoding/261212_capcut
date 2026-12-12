@@ -68,12 +68,14 @@ npm run dev
 npm test
 npm run build
 node scripts/storage.mjs
+node scripts/recovery.mjs
 node scripts/shell.mjs
 node scripts/timeline.mjs
 node scripts/captions.mjs
 node scripts/tracks.mjs
 node scripts/library.mjs
 node scripts/library-media.mjs
+node scripts/workshop.mjs
 node scripts/voice.mjs
 node scripts/timing.mjs
 node scripts/device.mjs
