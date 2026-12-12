@@ -7,6 +7,7 @@ export type Caption = {
   style: 'dark'|'yellow'|'white'|'blue'; size: 's'|'m'|'l'
 }
 export type News = {
+  capture?: boolean; // accepted camera take has a baked backdrop
   studio:'blue'|'school'|'weather'; desk:'light'|'dark'|'none'; height:number; // 0-1
   title:string; role:string; logo:string; place:string; source:string; date:string;
   side?:Asset; note:string; fullscreen:boolean; // show main scene full with graphics if true
