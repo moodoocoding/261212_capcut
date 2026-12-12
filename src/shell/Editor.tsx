@@ -87,6 +87,7 @@ export function Editor({active,home,notify,help:showGuide}:Props) {
     schedule(work.project)
   }
   function openCaption(i:number,c:Caption,focus=false) {
+    if (!focus && matchMedia('(orientation:portrait) and (min-width:720px)').matches) window.scrollTo({top:0})
     go(i,c.from)
     requestCaption({sceneId:scenes[i].id,id:c.id,focus})
     setTab('captions')

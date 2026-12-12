@@ -55,13 +55,26 @@ try {
     await usable(item('scene').nth(1))
     await usable(item('caption-clip').nth(1))
   }
+  for(const row of ['화면','소리']) {
+    await page.locator('.vr-track-scroll').evaluate(el=>el.scrollTop=(el.scrollHeight-el.clientHeight)/2)
+    await expect(button('화면 2 보기')).toContainText('위 1줄')
+    await expect(button('소리 2 보기')).toContainText('아래 1줄')
+    await usable(button('화면 2 보기'))
+    await usable(button('소리 2 보기'))
+    await usable(button('줄 추가'))
+    await button(row+' 2 보기').tap()
+    await usable(button(row+' 2 기본 자료함'))
+  }
   await page.setViewportSize({width:1280,height:800})
   await expect(button('화면 2 보기')).toHaveCount(0)
   for(const row of ['화면','소리']) await usable(button(row+' 2 기본 자료함'))
   console.log('가려진 줄의 방향과 개수, 한 번에 이동하기와 고정된 장면·자막을 확인했어요.')
   await page.setViewportSize({width:800,height:1280})
-  await item('caption-clip').nth(1).tap()
+  await item('caption-clip').first().tap()
   await item('caption-text').waitFor()
+  await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight))
+  await expect(item('preview')).not.toBeInViewport({ratio:1})
+  await item('caption-clip').nth(1).tap()
   for(const [width,height] of [[800,1280],[1024,640],[1280,800],[800,1280]]){
     await page.setViewportSize({width,height})
     await expect(item('preview')).toBeInViewport({ratio:1})
