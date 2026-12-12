@@ -31,9 +31,9 @@ export function timelineTask(id:TrackLesson,p:Project,progress:Progress) {
     const adjusted=pictures.some(l=>originals.some(o=>o.id===l.id && (o.size!==l.size || o.position!==l.position)))
     const moved=music.some(l=>originals.some(o=>o.id===l.id && o.start!==l.start))
     if(!progress.sought) return task(0,'시간 눈금을 눌러 빨간 막대를 옮겨요.','ruler')
-    if(!pictures.length) return task(1,'‘화면 겹치기’로 예제 사진을 올려요.','add-overlay')
+    if(!pictures.length) return task(1,'‘화면 겹치기’ 줄에서 ‘내 파일’을 눌러 예제 사진을 올려요.','add-overlay')
     if(!adjusted) return task(2,'보라색 막대를 눌러 사진의 위치나 크기를 바꾸고 적용해요.','overlay-clip')
-    if(!music.length) return task(3,'‘소리 넣기’로 효과음을 넣어요.','add-audio')
+    if(!music.length) return task(3,'‘소리 넣기’ 줄에서 ‘내 파일’을 눌러 예제 효과음을 넣어요.','add-audio')
     return task(3,moved?'사진과 소리의 자리를 바꿨어요.':'초록색 막대를 끌거나 눌러 시작 시간을 바꿔요.','audio-clip',moved)
   }
   if(id==='bell'){
