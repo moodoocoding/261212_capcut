@@ -314,3 +314,26 @@ export async function saveLayers() {
   const times = [.45,.7,.91,1.1,1.25,1.5]
   return {frames, duration:video.duration, music:times.map(t=>amplitude(t,480)), bell:times.map(t=>amplitude(t,960))}
 }
+
+export async function brokenLayer() {
+  const { exportVideo } = await import('../src/export')
+  const project = await withSound()
+  const root = createRoot(document.body)
+  const result = []
+  try {
+    for (const id of ['badge','bell']) {
+      const layer = project.layers!.find(l=>l.id===id)!
+      const original = layer.media.blob
+      layer.media.blob = new Blob(['broken'])
+      const preview = await new Promise<string>(notify=>root.render(createElement(Player, {
+        key:id, project:{...project, time:.7}, playing:true, notify, onTime(){}, onEnd(){notify('')},
+      })))
+      layer.start = 0
+      const save = await exportVideo(project, () => {}, new AbortController().signal)
+        .then(()=>'', error=>error.message)
+      layer.media.blob = original
+      result.push({preview, save})
+    }
+  } finally { root.unmount() }
+  return result
+}

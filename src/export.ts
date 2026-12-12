@@ -4,7 +4,7 @@ import {
   Input, MP3, MP4, Mp4OutputFormat, OGG, Output, Quality, WAVE, WEBM, WebMOutputFormat,
   canEncodeAudio, canEncodeVideo, type WrappedAudioBuffer,
 } from 'mediabunny'
-import { drawFrame, height, width, type Picture } from './render'
+import { drawFrame, height, LayerReadError, width, type Picture } from './render'
 import { duration, visibleSide, voiceDuration, type Asset, type Project } from './types'
 
 const fps = 30, rate = 48000
@@ -152,14 +152,18 @@ export async function exportVideo(project: Project, progress: (ratio: number) =>
           const side = await readers.picture(visibleSide(scene), scene.offset + part.from, times)
           const pictures = []
           for (const layer of part.overlays) {
-            pictures.push({layer, read: await readers.picture(layer.media, sourceTime(layer, start), times)})
+            const fail = (cause: unknown) => { throw new LayerReadError(layer, cause) }
+            const read = await readers.picture(layer.media, sourceTime(layer, start), times).catch(fail)
+            pictures.push({layer, read: () => read().catch(fail)})
           }
           const mixers = [
             await readers.sound(scene.media, scene.offset + part.from, scene.volume, length),
             await readers.sound(scene.voice, scene.voiceOffset + part.from, scene.voiceVolume, Math.min(length, voiceDuration(scene) - part.from)),
           ]
           for (const layer of [...part.overlays, ...part.sounds]) {
-            mixers.push(await readers.sound(layer.media, sourceTime(layer, start), layer.volume, length))
+            const fail = (cause: unknown) => { throw new LayerReadError(layer, cause) }
+            const mix = await readers.sound(layer.media, sourceTime(layer, start), layer.volume, length).catch(fail)
+            mixers.push((buffer, at) => mix(buffer, at).catch(fail))
           }
           const samples = Math.round(end * rate) - Math.round(start * rate)
           for (let i = 0; i < samples; i += rate) {

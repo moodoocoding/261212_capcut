@@ -1,7 +1,7 @@
 import {layerSpans,sceneStart,sourceTime} from './layers'
 import { useEffect, useRef } from 'react'
 import { visibleSide, voiceDuration, type Asset, type Layer, type Notify, type Project } from './types'
-import { drawFrame, height, width } from './render'
+import { drawFrame, height, LayerReadError, width } from './render'
 
 type PlayerProps = {
   project: Project
@@ -137,11 +137,17 @@ export function Player(props: PlayerProps) {
       if (at >= part.to && origin !== undefined) return advance()
       let videos = [scene.media, visibleSide(scene), ...part.overlays.map(l => l.media)]
         .filter(asset => asset?.kind === 'video').length
-      const layer = (track: 'overlays' | 'sounds', lane: 1 | 2) => {
+      const loadLane = async (track: 'overlays' | 'sounds', lane: 1 | 2) => {
         const key = track + lane
         const inLane = (l: Layer) => (l.lane ?? 1) === lane
         const clip = playing || track === 'overlays' ? part[track].find(inLane) : undefined
-        if (clip) return media.load(key, clip.media, sourceTime(clip, base + at), clip.volume, signal, clip.offset - clip.start)
+        if (clip) {
+          try {
+            return await media.load(key, clip.media, sourceTime(clip, base + at), clip.volume, signal, clip.offset - clip.start)
+          } catch (cause) {
+            throw new LayerReadError(clip, cause)
+          }
+        }
         // When this track is idle, use its one decoder to prepare the next cue.
         // Never block the active picture or play the pending asset early.
         let next = playing ? spans.find(s => s.from >= part.to && s[track].some(inLane))?.[track].find(inLane) : undefined
@@ -155,8 +161,8 @@ export function Player(props: PlayerProps) {
         media.load('main', scene.media, at + scene.offset, scene.volume, signal, scene.offset - base),
         media.load('side', visibleSide(scene), at + scene.offset, 0, signal, scene.offset - base),
         media.load('voice', playing && at < voiceEnd ? scene.voice : undefined, at + scene.voiceOffset, scene.voiceVolume, signal, scene.voiceOffset - base),
-        Promise.all([layer('overlays', 1), layer('overlays', 2)]),
-        Promise.all([layer('sounds', 1), layer('sounds', 2)]),
+        Promise.all([loadLane('overlays', 1), loadLane('overlays', 2)]),
+        Promise.all([loadLane('sounds', 1), loadLane('sounds', 2)]),
         document.fonts.ready,
       ])
       if (signal.aborted) return
@@ -215,10 +221,11 @@ export function Player(props: PlayerProps) {
       frame = requestAnimationFrame(tick)
     }
 
-    function failed() {
+    function failed(error?: unknown) {
       if (signal.aborted) return
       media.dispose()
-      current.current.notify('이 장면을 재생할 수 없어요. 자료를 바꾸거나 다시 시도해 보세요.')
+      current.current.notify(error instanceof LayerReadError ? error.message :
+        '이 장면을 재생할 수 없어요. 자료를 바꾸거나 다시 시도해 보세요.')
       if (playing) current.current.onEnd()
     }
     void show(project.index, project.time).catch(failed)

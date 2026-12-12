@@ -4,6 +4,14 @@ import type { Caption, Layer, Scene } from './types'
 export const width = 1280, height = 720
 type Context = CanvasRenderingContext2D
 
+export class LayerReadError extends Error {
+  constructor(layer: Layer, cause: unknown) {
+    const track = layer.media.kind === 'audio' ? '소리' : '화면'
+    const start = +layer.start.toFixed(2)
+    super(`${track} ${layer.lane ?? 1}의 ${start}초에 넣은 자료를 읽지 못했어요. 자료를 바꾸고 다시 시도해요.`, {cause})
+  }
+}
+
 const styles = {
   dark: ['rgba(11,19,36,.9)', '#ffffff'],
   yellow: ['rgba(11,19,36,.9)', '#ffdb47'],

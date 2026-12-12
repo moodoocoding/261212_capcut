@@ -98,4 +98,15 @@ describe.skipIf(!existsSync(executablePath))('브라우저 재생 및 영상 저
     expect(result.music.map(v=>v>.07 && v<.17)).toEqual([true,true,true,true,true,true])
     expect(result.bell.map(v=>v>.16 && v<.26)).toEqual([false,true,true,true,true,false])
   }, 30000)
+
+  it('손상된 자료가 있으면 미리보기와 영상 저장에서 해당 줄과 다시 시도하는 방법을 알려 준다', async () => {
+    const result = await page.evaluate<Awaited<ReturnType<typeof import("./engine.browser").brokenLayer>>>(
+      "import('/tests/engine.browser.ts').then(m => m.brokenLayer())")
+    for (const [index,lane] of ['화면 2','소리 2'].entries()) {
+      for (const message of Object.values(result[index])) {
+        expect(message).toContain(lane)
+        expect(message).toContain('다시')
+      }
+    }
+  }, 30000)
 })
